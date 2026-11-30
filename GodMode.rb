@@ -9,13 +9,25 @@
 #    harmful states that can also come from events/build-up meters.
 #  - Protected actors can never be knocked out.
 #
+#  Press F7 anywhere to turn it on/off. A banner shows "GOD MODE ENABLED /
+#  DISABLED" for a couple of seconds, then fades. The setting is remembered
+#  between sessions (saved to ModToggles.dat in the game folder).
+#  Turning it on also clears harmful states and debuffs you already have.
+#
 #  Install: insert a new slot directly ABOVE "Main" (the very last script),
 #  so this loads after every other custom script.
 #==============================================================================
 
 module GodMode
-  # Master on/off switch.
-  ENABLED = true
+  # Key that toggles God Mode. F5, F6 and F9 are already used by this game.
+  # Options: :F7, :F8 (other scripts may use the rest).
+  TOGGLE_KEY = :F7
+
+  # On or off the very first time (after that, the last setting is kept).
+  START_ENABLED = true
+
+  # Show the on/off banner.
+  SHOW_BANNER = true
 
   # Actor IDs to protect. Empty [] = everyone in the party.
   # 1 = Yue Qing (the protagonist), 2 = Fang Yu, 7 = Glimmer...
@@ -113,8 +125,63 @@ module GodMode
   DEATH_EVENTS = [6, 34, 70, 187, 188]
 
   def self.protects?(battler)
-    return false unless ENABLED && battler && battler.actor?
+    return false unless enabled? && battler && battler.actor?
     ACTOR_IDS.empty? || ACTOR_IDS.include?(battler.id)
+  end
+
+  #--------------------------------------------------------------------------
+  # * On/off state (saved in ModToggles.dat)
+  #--------------------------------------------------------------------------
+  SAVE_FILE = "ModToggles.dat"
+  SAVE_KEY  = :god_mode
+
+  def self.enabled?
+    @enabled = load_setting if @enabled.nil?
+    @enabled
+  end
+
+  def self.load_setting
+    data = File.exist?(SAVE_FILE) ? load_data(SAVE_FILE) : {}
+    data.key?(SAVE_KEY) ? data[SAVE_KEY] : START_ENABLED
+  rescue
+    START_ENABLED
+  end
+
+  def self.save_setting
+    data = (File.exist?(SAVE_FILE) ? load_data(SAVE_FILE) : {}) rescue {}
+    data = {} unless data.is_a?(Hash)
+    data[SAVE_KEY] = @enabled
+    save_data(data, SAVE_FILE)
+  rescue
+    # folder not writable: setting just won't be remembered
+  end
+
+  def self.set(on)
+    @enabled = !!on
+    save_setting
+    cleanse_party if @enabled
+    if SHOW_BANNER
+      GodModeBanner.show(@enabled ? "GOD MODE ENABLED" : "GOD MODE DISABLED",
+                         @enabled ? Color.new(255, 211, 77) : Color.new(192, 192, 192))
+    end
+    Sound.play_ok rescue nil
+  end
+
+  def self.toggle
+    set(!enabled?)
+  end
+
+  # Remove harmful states and debuffs the party already has.
+  def self.cleanse_party
+    return unless $game_party
+    $game_party.members.each do |actor|
+      next unless protects?(actor)
+      actor.states.each do |st|
+        actor.remove_state(st.id) if ALWAYS_BLOCK_STATES.include?(st.id)
+      end
+      8.times { |i| actor.remove_buff(i) if actor.debuff?(i) }
+      actor.refresh
+    end
   end
 
   def self.block_death_event?(id)
@@ -296,5 +363,66 @@ class Game_CommonEvent
       return false
     end
     godmode_active?
+  end
+end
+
+#==============================================================================
+# ** GodModeBanner - pop-up that fades out after ~2.5 seconds
+#==============================================================================
+module GodModeBanner
+  WIDTH  = 420
+  HEIGHT = 44
+  Y      = 60
+  FRAMES = 150
+
+  def self.show(text, color)
+    @text, @color, @timer = text, color, FRAMES
+    @drawn = false
+  end
+
+  def self.update
+    return unless @timer && @timer > 0
+    if @sprite.nil? || @sprite.disposed?
+      @sprite = Sprite.new
+      @sprite.bitmap = Bitmap.new(WIDTH, HEIGHT)
+      @sprite.z = 10000
+      @drawn = false
+    end
+    unless @drawn
+      b = @sprite.bitmap
+      b.clear
+      b.fill_rect(0, 0, WIDTH, HEIGHT, Color.new(0, 0, 0, 180))
+      b.font.size = 26
+      b.font.bold = true
+      b.font.outline = true
+      b.font.out_color = Color.new(0, 0, 0, 230)
+      b.font.color = @color
+      b.draw_text(0, 0, WIDTH, HEIGHT, @text, 1)
+      @sprite.x = (Graphics.width - WIDTH) / 2
+      @sprite.y = Y
+      @drawn = true
+    end
+    @timer -= 1
+    @sprite.opacity = [255, @timer * 9].min
+    @sprite.visible = @timer > 0
+  end
+end
+
+#==============================================================================
+# ** Hooks: check the key every input frame, draw the banner every frame
+#==============================================================================
+class << Input
+  alias godmode_input_update update
+  def update
+    godmode_input_update
+    GodMode.toggle if trigger?(GodMode::TOGGLE_KEY)
+  end
+end
+
+class << Graphics
+  alias godmode_graphics_update update
+  def update
+    GodModeBanner.update rescue nil
+    godmode_graphics_update
   end
 end
