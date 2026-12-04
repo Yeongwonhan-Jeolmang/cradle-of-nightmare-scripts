@@ -3,98 +3,180 @@
 #------------------------------------------------------------------------------
 #  Shows enemy HP numbers in battle.
 #
-#  - Regular enemies: "current / max" is drawn on the small HP bar under
-#    each enemy (the game's own bar, script "敌人HP条").
-#  - Bosses: the big boss meter at the bottom shows its HP number, using
-#    the game's own number graphics (the game has them but hides them for
-#    every boss).
-#  - Enemies the game hides the HP bar for (statues, lamps, special enemies)
-#    get their bar and number shown too, except the scripted, unkillable
-#    ones with 999,999 HP.
+#  - Regular enemies: the small HP bar under each enemy is made a little
+#    taller and the HP number is drawn INSIDE it. The text shrinks to fit the
+#    bar, and falls back to a shorter format if it still doesn't fit, so
+#    numbers never spill out and overlap on multi-part enemies.
+#  - Bosses: the small bar is not drawn (their state icons still are); the
+#    HP number is drawn on the big custom boss bar at the bottom instead.
+#  - Enemies the game hides the bar for (statues, lamps, special enemies)
+#    get a bar too, except scripted unkillable ones with 999,999+ HP.
 #
 #  Works on its own; it doesn't need the other scripts.
 #
 #  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  If you installed the old version, replace it with this one.
 #==============================================================================
 
 module EnemyHPDisplay
   # Set to false to turn this script off.
   ENABLED = true
 
-  # Number format under regular enemies:
+  # ---- Small bar under regular enemies --------------------------------------
+  # Format inside the small bar:
   #   :current_max  ->  "1234/5000"
   #   :current      ->  "1234"
   #   :percent      ->  "25%"
+  # If the chosen format doesn't fit, it steps down to the next shorter one.
   FORMAT = :current_max
 
-  # Font size and color of the numbers.
-  FONT_SIZE = 16
-  COLOR     = Color.new(255, 255, 255)
+  # Height of the small bar (the game's own is 4, too thin for text).
+  BAR_HEIGHT = 12
 
-  # Show the number on the big boss meter.
-  SHOW_BOSS_NUMBERS = true
+  # Largest and smallest font size tried inside the small bar.
+  FONT_MAX = 12
+  FONT_MIN = 9
 
-  # Bosses already get a number on the big meter, so don't repeat it under
-  # their small bar.
-  SKIP_SMALL_FOR_BOSSES = true
+  COLOR = Color.new(255, 255, 255)
 
   # Show the bar + number for enemies the game hides it for.
   SHOW_HIDDEN_ENEMIES = true
-
   # ...except enemies with at least this much max HP (scripted / unkillable).
   HIDDEN_MAX_HP_LIMIT = 999999
 
-  def self.text_for(enemy)
-    case FORMAT
-    when :current then enemy.hp.to_s
-    when :percent then "#{enemy.mhp > 0 ? (enemy.hp * 100 / enemy.mhp) : 0}%"
-    else "#{enemy.hp}/#{enemy.mhp}"
+  # ---- Big boss bar ----------------------------------------------------------
+  SHOW_BOSS_NUMBERS = true
+  # :current_max or :current or :percent
+  BOSS_FORMAT    = :current_max
+  BOSS_FONT_SIZE = 16
+  BOSS_COLOR     = Color.new(255, 255, 255)
+
+  def self.text(hp, mhp, fmt)
+    case fmt
+    when :current then hp.to_s
+    when :percent then "#{mhp > 0 ? (hp * 100 / mhp) : 0}%"
+    else "#{hp}/#{mhp}"
     end
+  end
+
+  def self.boss?(enemy)
+    enemy.respond_to?(:boss_hp_meter) && enemy.boss_hp_meter
+  end
+
+  # Formats to try, starting with the chosen one.
+  def self.fallbacks
+    order = [:current_max, :current, :percent]
+    order[(order.index(FORMAT) || 0)..-1]
   end
 end
 
 #==============================================================================
-# ** Small bar under each enemy
+# ** Small bar under each enemy (script "敌人HP条")
 #==============================================================================
 class Sprite_EnemyStatus < Sprite_Base
   #--------------------------------------------------------------------------
-  # * Draw the number centered on the bar, right after the bar is drawn
+  # * Taller bar with the number inside it; nothing for bosses
   #--------------------------------------------------------------------------
   alias enemyhpdisplay_draw_hp_mp_bar draw_hp_mp_bar
   def draw_hp_mp_bar(enemy_sprite, old_x, next_x, can_shift)
-    shift = enemyhpdisplay_draw_hp_mp_bar(enemy_sprite, old_x, next_x, can_shift)
-    enemyhpdisplay_draw_number(enemy_sprite, shift) if EnemyHPDisplay::ENABLED
+    unless EnemyHPDisplay::ENABLED && Saba::SesUi::SHOW_HP_BAR
+      return enemyhpdisplay_draw_hp_mp_bar(enemy_sprite, old_x, next_x, can_shift)
+    end
+    enemy = enemy_sprite.battler
+    if EnemyHPDisplay::SHOW_BOSS_NUMBERS && EnemyHPDisplay.boss?(enemy)
+      return false                        # the big boss bar shows its HP
+    end
+    width  = Saba::SesUi::BAR_WIDTH
+    height = EnemyHPDisplay::BAR_HEIGHT
+    x = enemy_sprite.x
+    y = container_y(enemy_sprite)
+    shift = false
+    if can_shift
+      margin = Saba::SesUi::USE_BACKGROUND_IMAGE ?
+               Saba::SesUi::MARGIN_LEFT + Saba::SesUi::MARGIN_RIGHT : 4
+      if x + width + margin > next_x || old_x + width + margin > x
+        y += Saba::SesUi::SHIFT_Y
+        shift = true
+      end
+    end
+    x -= width / 2
+    y += Saba::SesUi::BAR_OFFSET_Y
+    enemyhpdisplay_background(x, y, width, height)
+    fill = enemy.mhp > 0 ? width * enemy.hp / enemy.mhp : 0
+    fill = Saba::SesUi::BAR_MIN_WIDTH if fill < Saba::SesUi::BAR_MIN_WIDTH
+    self.bitmap.gradient_fill_rect(x, y, fill, height,
+                                   hp_gauge_color1, hp_gauge_color2)
+    enemyhpdisplay_text_in_bar(enemy, x, y, width, height)
     shift
   end
 
-  def enemyhpdisplay_draw_number(enemy_sprite, shift)
-    enemy = enemy_sprite.battler
-    return unless enemy && Saba::SesUi::SHOW_HP_BAR
-    if EnemyHPDisplay::SKIP_SMALL_FOR_BOSSES && EnemyHPDisplay::SHOW_BOSS_NUMBERS &&
-       enemy.respond_to?(:boss_hp_meter) && enemy.boss_hp_meter
-      return
+  #--------------------------------------------------------------------------
+  # * Frame + background sized to the taller bar
+  #--------------------------------------------------------------------------
+  def enemyhpdisplay_background(x, y, width, height)
+    if Saba::SesUi::USE_BACKGROUND_IMAGE
+      image = Cache.system(Saba::SesUi::BACKGROUND_IMAGE_FILE) rescue nil
+      if image
+        ml = Saba::SesUi::MARGIN_LEFT
+        mr = Saba::SesUi::MARGIN_RIGHT
+        pad = 3                                   # frame around the bar
+        bx = x - ml
+        by = y - pad
+        bh = height + pad * 2
+        self.bitmap.stretch_blt(Rect.new(bx, by, ml, bh), image,
+                                Rect.new(0, 0, ml, image.height))
+        self.bitmap.stretch_blt(Rect.new(bx + ml, by, width, bh), image,
+                                Rect.new(ml, 0, image.width - ml - mr, image.height))
+        self.bitmap.stretch_blt(Rect.new(bx + ml + width, by, mr, bh), image,
+                                Rect.new(image.width - mr, 0, mr, image.height))
+        return
+      end
     end
-    bar_y = container_y(enemy_sprite) + Saba::SesUi::BAR_OFFSET_Y
-    bar_y += Saba::SesUi::SHIFT_Y if shift
-    h = EnemyHPDisplay::FONT_SIZE + 2
-    y = bar_y + Saba::SesUi::BAR_HEIGHT / 2 - h / 2
+    self.bitmap.fill_rect(x - 1, y - 1, width + 2, height + 2,
+                          Saba::SesUi::BAR_BORDER_COLOR)
+    self.bitmap.fill_rect(x, y, width, height, Saba::SesUi::BAR_BG_COLOR)
+  end
+
+  #--------------------------------------------------------------------------
+  # * Number that always fits inside the bar
+  #--------------------------------------------------------------------------
+  def enemyhpdisplay_text_in_bar(enemy, x, y, width, height)
     font = self.bitmap.font
     old = [font.size, font.color.dup, font.bold, font.outline]
-    font.size = EnemyHPDisplay::FONT_SIZE
-    font.color = EnemyHPDisplay::COLOR
     font.bold = false
     font.outline = true
-    self.bitmap.draw_text(enemy_sprite.x - 60, y, 120, h,
-                          EnemyHPDisplay.text_for(enemy), 1)
+    font.color = EnemyHPDisplay::COLOR
+    room = width - 4
+    text = nil
+    EnemyHPDisplay.fallbacks.each do |fmt|
+      t = EnemyHPDisplay.text(enemy.hp, enemy.mhp, fmt)
+      size = EnemyHPDisplay::FONT_MAX
+      font.size = size
+      while self.bitmap.text_size(t).width > room && size > EnemyHPDisplay::FONT_MIN
+        size -= 1
+        font.size = size
+      end
+      if self.bitmap.text_size(t).width <= room
+        text = t
+        break
+      end
+    end
+    if text
+      # vertically centre the glyphs on the bar
+      th = font.size + 4
+      self.bitmap.draw_text(x + 2, y + (height - th) / 2, room, th, text, 1)
+    end
     font.size, font.color, font.bold, font.outline = old
   end
+
   #--------------------------------------------------------------------------
-  # * Show enemies the game hides the bar for (not unkillable ones)
+  # * Show enemies the game hides the bar for (not bosses, not unkillables)
   #--------------------------------------------------------------------------
   alias enemyhpdisplay_define_note? define_note?
   def define_note?(item, name)
     if EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_HIDDEN_ENEMIES && item &&
-       item.params[0] < EnemyHPDisplay::HIDDEN_MAX_HP_LIMIT
+       item.params[0] < EnemyHPDisplay::HIDDEN_MAX_HP_LIMIT &&
+       item.note !~ /<Boss HP Meter>/
       return false
     end
     enemyhpdisplay_define_note?(item, name)
@@ -102,12 +184,76 @@ class Sprite_EnemyStatus < Sprite_Base
 end
 
 #==============================================================================
-# ** Big boss meter: turn its HP number on
+# ** Big boss bar (script "MOG BOSS HP"): HP text drawn on the bar itself
 #==============================================================================
 class Game_Enemy < Game_Battler
+  # Hide the game's picture-digit number so it isn't shown twice.
   alias enemyhpdisplay_boss_hp_number boss_hp_number
   def boss_hp_number
-    return true if EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_BOSS_NUMBERS
+    return false if EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_BOSS_NUMBERS
     enemyhpdisplay_boss_hp_number
+  end
+end
+
+class Boss_HP_Meter
+  alias enemyhpdisplay_create_meter create_meter
+  def create_meter
+    enemyhpdisplay_create_meter
+    enemyhpdisplay_create_text
+  end
+
+  def enemyhpdisplay_create_text
+    return unless EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_BOSS_NUMBERS
+    return if @ehp_text || @meter.nil?
+    @ehp_w = @meter_cw
+    @ehp_h = [@meter_ch, EnemyHPDisplay::BOSS_FONT_SIZE + 4].max
+    @ehp_text = Sprite.new(@hp_vieport)
+    @ehp_text.bitmap = Bitmap.new(@ehp_w, @ehp_h)
+    @ehp_text.x = @meter.x
+    @ehp_text.y = @meter.y + (@meter_ch - @ehp_h) / 2
+    @ehp_text.z = @meter.z + 2
+    @ehp_last = nil
+    enemyhpdisplay_refresh_text
+  end
+
+  def enemyhpdisplay_refresh_text
+    return unless @ehp_text
+    hp  = $game_system.boss_hp_meter[4].to_i
+    mhp = $game_system.boss_hp_meter[5].to_i
+    hp = 0 if hp < 0
+    return if @ehp_last == [hp, mhp]
+    @ehp_last = [hp, mhp]
+    b = @ehp_text.bitmap
+    b.clear
+    b.font.size = EnemyHPDisplay::BOSS_FONT_SIZE
+    b.font.bold = false
+    b.font.outline = true
+    b.font.color = EnemyHPDisplay::BOSS_COLOR
+    t = EnemyHPDisplay.text(hp, mhp, EnemyHPDisplay::BOSS_FORMAT)
+    while b.text_size(t).width > @ehp_w - 4 && b.font.size > 10
+      b.font.size -= 1
+    end
+    b.draw_text(0, 0, @ehp_w, @ehp_h, t, 1)
+  end
+
+  alias enemyhpdisplay_update update
+  def update
+    enemyhpdisplay_update
+    return unless @ehp_text
+    enemyhpdisplay_refresh_text
+    if @meter
+      @ehp_text.visible = @meter.visible
+      @ehp_text.opacity = @meter.opacity
+    end
+  end
+
+  alias enemyhpdisplay_dispose dispose
+  def dispose
+    enemyhpdisplay_dispose
+    if @ehp_text
+      @ehp_text.bitmap.dispose
+      @ehp_text.dispose
+      @ehp_text = nil
+    end
   end
 end
