@@ -92,7 +92,31 @@ class Sprite_EnemyStatus < Sprite_Base
   #--------------------------------------------------------------------------
   alias enemyhpdisplay_container_y container_y
   def container_y(enemy_sprite)
-    enemyhpdisplay_container_y(enemy_sprite) - (@ehp_lift || 0)
+    y = enemyhpdisplay_container_y(enemy_sprite)
+    return y unless @ehp_lift && @ehp_lift > 0
+    y -= @ehp_lift
+    # keep the lifted bar clear of the enemy's own action (ATB) gauge
+    # (only when the gauge really sits where the bar is; some enemies move
+    # their gauge far up or off-screen on purpose)
+    gy = enemyhpdisplay_action_gauge_y(enemy_sprite)
+    if gy
+      bar_top = y + Saba::SesUi::BAR_OFFSET_Y - 3
+      bar_bottom = y + Saba::SesUi::BAR_OFFSET_Y + EnemyHPDisplay::BAR_HEIGHT + 3
+      if gy + 6 > bar_top && gy < bar_bottom
+        y = gy - 5 - EnemyHPDisplay::BAR_HEIGHT - Saba::SesUi::BAR_OFFSET_Y
+      end
+    end
+    y
+  end
+
+  # Top of the action gauge drawn under an enemy, or nil if it has none.
+  def enemyhpdisplay_action_gauge_y(enemy_sprite)
+    return nil unless defined?(ATB) && ATB::ENEMY_GAUGE_DRAW_DATA[3]
+    e = enemy_sprite.battler
+    high = e.respond_to?(:gauge_high) ? e.gauge_high : 0
+    enemy_sprite.y - high + ATB::ENEMY_GAUGE_POS_DATA[3]
+  rescue
+    nil
   end
 
   def enemyhpdisplay_lift_amount
@@ -292,6 +316,25 @@ class Boss_HP_Meter
       @ehp_text.bitmap.dispose
       @ehp_text.dispose
       @ehp_text = nil
+    end
+  end
+end
+
+#==============================================================================
+# ** Boss's action (ATB) gauge: keep it off the boss bar's name
+#==============================================================================
+if defined?(Sprite_Enemy_Gauge)
+  class Sprite_Enemy_Gauge < Sprite_Base
+    alias enemyhpdisplay_update_rect update_rect
+    def update_rect(x, y, z)
+      enemyhpdisplay_update_rect(x, y, z)
+      return unless EnemyHPDisplay::ENABLED && EnemyHPDisplay::LIFT_ABOVE_BOSS_BAR
+      return unless EnemyHPDisplay.boss?(@battler) && EnemyHPDisplay.boss_fight?
+      top = ($game_system.boss_hp_meter[1] rescue nil) || MOG_BOSS_HP_METER::LAYOUT_POSITION[1]
+      limit = top + MOG_BOSS_HP_METER::NAME_POSITION[1] + 2 - 6 - 3   # just above the name
+      bottom = top + 24                                           # bottom of the boss bar
+      # only move it if it actually sits on the name/bar (not hidden off-screen)
+      self.y = limit if self.y > limit && self.y < bottom
     end
   end
 end
