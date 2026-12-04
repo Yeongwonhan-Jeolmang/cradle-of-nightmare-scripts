@@ -112,7 +112,7 @@ module BasketTeleport
     return true if $game_map.map_id == WORLD_MAP_ID
     return true if $game_map.interpreter.running? || $game_message.busy?
     return true if $game_system.menu_disabled
-    return true if $game_player.in_vehicle?
+    return true if $game_player.vehicle            # on a boat/ship/airship
     BLOCK_SWITCHES.any? { |id| $game_switches[id] }
   end
 

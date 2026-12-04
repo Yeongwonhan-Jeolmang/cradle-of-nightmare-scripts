@@ -13,6 +13,12 @@
 #==============================================================================
 
 module InfiniteFlasks
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Set to false to turn this script off.
   ENABLED = true
 
@@ -23,7 +29,7 @@ end
 class Game_Party < Game_Unit
   alias infiniteflasks_consume_item consume_item
   def consume_item(item)
-    if InfiniteFlasks::ENABLED && item.is_a?(RPG::Item) &&
+    if InfiniteFlasks.opt(:ENABLED) && item.is_a?(RPG::Item) &&
        InfiniteFlasks::FLASK_ITEM_IDS.include?(item.id)
       return
     end

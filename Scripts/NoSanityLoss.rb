@@ -27,6 +27,12 @@
 #==============================================================================
 
 module NoSanityLoss
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Set to false to turn this script off.
   ENABLED = true
 
@@ -45,10 +51,10 @@ module NoSanityLoss
 
   # Should a Sanity decrease from this event list be blocked?
   def self.block?(list)
-    return false unless ENABLED
-    return BLOCK_SPREAD_MADNESS_COST if from_event?(list, SPREAD_MADNESS_EVENT)
-    return BLOCK_ITEM_COST if ITEM_EVENTS.any? { |id| from_event?(list, id) }
-    BLOCK_EVENT_LOSS
+    return false unless NoSanityLoss.opt(:ENABLED)
+    return NoSanityLoss.opt(:BLOCK_SPREAD_MADNESS_COST) if from_event?(list, SPREAD_MADNESS_EVENT)
+    return NoSanityLoss.opt(:BLOCK_ITEM_COST) if ITEM_EVENTS.any? { |id| from_event?(list, id) }
+    NoSanityLoss.opt(:BLOCK_EVENT_LOSS)
   end
 
   def self.from_event?(list, id)

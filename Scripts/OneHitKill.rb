@@ -17,6 +17,12 @@
 #==============================================================================
 
 module OneHitKill
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Key that toggles One-Hit Kill. F5, F6 and F9 are already used by this
   # game, and God Mode uses F7.
   TOGGLE_KEY = :F8
@@ -61,7 +67,7 @@ module OneHitKill
   def self.set(on)
     @enabled = !!on
     save_setting
-    if SHOW_BANNER
+    if OneHitKill.opt(:SHOW_BANNER)
       OneHitKillBanner.show(@enabled ? "ONE-HIT KILL ENABLED" : "ONE-HIT KILL DISABLED",
                             @enabled ? Color.new(255, 106, 77) : Color.new(192, 192, 192))
     end
@@ -103,25 +109,25 @@ class Game_Battler < Game_BattlerBase
   #--------------------------------------------------------------------------
   alias onehitkill_item_hit item_hit
   def item_hit(user, item)
-    return 1.0 if OneHitKill::ALWAYS_HIT && OneHitKill.applies?(user, self, item)
+    return 1.0 if OneHitKill.opt(:ALWAYS_HIT) && OneHitKill.applies?(user, self, item)
     onehitkill_item_hit(user, item)
   end
 
   alias onehitkill_item_eva item_eva
   def item_eva(user, item)
-    return 0.0 if OneHitKill::ALWAYS_HIT && OneHitKill.applies?(user, self, item)
+    return 0.0 if OneHitKill.opt(:ALWAYS_HIT) && OneHitKill.applies?(user, self, item)
     onehitkill_item_eva(user, item)
   end
 
   alias onehitkill_item_cnt item_cnt
   def item_cnt(user, item)
-    return 0.0 if OneHitKill::ALWAYS_HIT && OneHitKill.applies?(user, self, item)
+    return 0.0 if OneHitKill.opt(:ALWAYS_HIT) && OneHitKill.applies?(user, self, item)
     onehitkill_item_cnt(user, item)
   end
 
   alias onehitkill_item_mrf item_mrf
   def item_mrf(user, item)
-    return 0.0 if OneHitKill::ALWAYS_HIT && OneHitKill.applies?(user, self, item)
+    return 0.0 if OneHitKill.opt(:ALWAYS_HIT) && OneHitKill.applies?(user, self, item)
     onehitkill_item_mrf(user, item)
   end
 end

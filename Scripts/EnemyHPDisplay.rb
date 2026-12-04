@@ -19,6 +19,12 @@
 #==============================================================================
 
 module EnemyHPDisplay
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Set to false to turn this script off.
   ENABLED = true
 
@@ -79,7 +85,7 @@ module EnemyHPDisplay
   # Formats to try, starting with the chosen one.
   def self.fallbacks
     order = [:current_max, :current, :percent]
-    order[(order.index(FORMAT) || 0)..-1]
+    order[(order.index(EnemyHPDisplay.opt(:FORMAT)) || 0)..-1]
   end
 end
 
@@ -120,7 +126,7 @@ class Sprite_EnemyStatus < Sprite_Base
   end
 
   def enemyhpdisplay_lift_amount
-    return 0 unless EnemyHPDisplay::ENABLED && EnemyHPDisplay::LIFT_ABOVE_BOSS_BAR
+    return 0 unless EnemyHPDisplay.opt(:ENABLED) && EnemyHPDisplay.opt(:LIFT_ABOVE_BOSS_BAR)
     return 0 unless EnemyHPDisplay.boss_fight?
     top = ($game_system.boss_hp_meter[1] rescue nil) || MOG_BOSS_HP_METER::LAYOUT_POSITION[1]
     limit = top + MOG_BOSS_HP_METER::NAME_POSITION[1] - 4     # above the boss name
@@ -141,11 +147,11 @@ class Sprite_EnemyStatus < Sprite_Base
   #--------------------------------------------------------------------------
   alias enemyhpdisplay_draw_hp_mp_bar draw_hp_mp_bar
   def draw_hp_mp_bar(enemy_sprite, old_x, next_x, can_shift)
-    unless EnemyHPDisplay::ENABLED && Saba::SesUi::SHOW_HP_BAR
+    unless EnemyHPDisplay.opt(:ENABLED) && Saba::SesUi::SHOW_HP_BAR
       return enemyhpdisplay_draw_hp_mp_bar(enemy_sprite, old_x, next_x, can_shift)
     end
     enemy = enemy_sprite.battler
-    if EnemyHPDisplay::SHOW_BOSS_NUMBERS && EnemyHPDisplay.boss?(enemy)
+    if EnemyHPDisplay.opt(:SHOW_BOSS_NUMBERS) && EnemyHPDisplay.boss?(enemy)
       return false                        # the big boss bar shows its HP
     end
     width  = Saba::SesUi::BAR_WIDTH
@@ -236,7 +242,7 @@ class Sprite_EnemyStatus < Sprite_Base
   #--------------------------------------------------------------------------
   alias enemyhpdisplay_define_note? define_note?
   def define_note?(item, name)
-    if EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_HIDDEN_ENEMIES && item &&
+    if EnemyHPDisplay.opt(:ENABLED) && EnemyHPDisplay.opt(:SHOW_HIDDEN_ENEMIES) && item &&
        item.params[0] < EnemyHPDisplay::HIDDEN_MAX_HP_LIMIT &&
        item.note !~ /<Boss HP Meter>/ && !EnemyHPDisplay.boss_fight?
       return false
@@ -252,7 +258,7 @@ class Game_Enemy < Game_Battler
   # Hide the game's picture-digit number so it isn't shown twice.
   alias enemyhpdisplay_boss_hp_number boss_hp_number
   def boss_hp_number
-    return false if EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_BOSS_NUMBERS
+    return false if EnemyHPDisplay.opt(:ENABLED) && EnemyHPDisplay.opt(:SHOW_BOSS_NUMBERS)
     enemyhpdisplay_boss_hp_number
   end
 end
@@ -265,7 +271,7 @@ class Boss_HP_Meter
   end
 
   def enemyhpdisplay_create_text
-    return unless EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_BOSS_NUMBERS
+    return unless EnemyHPDisplay.opt(:ENABLED) && EnemyHPDisplay.opt(:SHOW_BOSS_NUMBERS)
     return if @ehp_text || @meter.nil?
     @ehp_w = @meter_cw
     @ehp_h = [@meter_ch, EnemyHPDisplay::BOSS_FONT_SIZE + 4].max
@@ -291,7 +297,7 @@ class Boss_HP_Meter
     b.font.bold = false
     b.font.outline = true
     b.font.color = EnemyHPDisplay::BOSS_COLOR
-    t = EnemyHPDisplay.text(hp, mhp, EnemyHPDisplay::BOSS_FORMAT)
+    t = EnemyHPDisplay.text(hp, mhp, EnemyHPDisplay.opt(:BOSS_FORMAT))
     while b.text_size(t).width > @ehp_w - 4 && b.font.size > 10
       b.font.size -= 1
     end
@@ -328,7 +334,7 @@ if defined?(Sprite_Enemy_Gauge)
     alias enemyhpdisplay_update_rect update_rect
     def update_rect(x, y, z)
       enemyhpdisplay_update_rect(x, y, z)
-      return unless EnemyHPDisplay::ENABLED && EnemyHPDisplay::LIFT_ABOVE_BOSS_BAR
+      return unless EnemyHPDisplay.opt(:ENABLED) && EnemyHPDisplay.opt(:LIFT_ABOVE_BOSS_BAR)
       return unless EnemyHPDisplay.boss?(@battler) && EnemyHPDisplay.boss_fight?
       top = ($game_system.boss_hp_meter[1] rescue nil) || MOG_BOSS_HP_METER::LAYOUT_POSITION[1]
       limit = top + MOG_BOSS_HP_METER::NAME_POSITION[1] + 2 - 6 - 3   # just above the name

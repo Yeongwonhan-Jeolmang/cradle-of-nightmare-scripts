@@ -20,6 +20,12 @@
 #==============================================================================
 
 module SpellMemory
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Set to false to turn this script off.
   ENABLED = true
 
@@ -33,7 +39,7 @@ module SpellMemory
   ACTOR_IDS = []
 
   def self.applies?(actor)
-    ENABLED && (ACTOR_IDS.empty? || ACTOR_IDS.include?(actor.id))
+    SpellMemory.opt(:ENABLED) && (ACTOR_IDS.empty? || ACTOR_IDS.include?(actor.id))
   end
 end
 
@@ -45,7 +51,7 @@ class Game_Actor < Game_Battler
   #--------------------------------------------------------------------------
   alias spellmemory_equipped_skills equipped_skills
   def equipped_skills
-    if SpellMemory::ALL_SPELLS_IN_BATTLE && SpellMemory.applies?(self)
+    if SpellMemory.opt(:ALL_SPELLS_IN_BATTLE) && SpellMemory.applies?(self)
       return all_skills.collect { |id| $data_skills[id] }.compact.reject do |s|
         s.non_equip_skill
       end
@@ -58,7 +64,7 @@ class Game_Actor < Game_Battler
   alias spellmemory_skill_slots skill_slots
   def skill_slots
     base = spellmemory_skill_slots
-    return base unless SpellMemory::UNLIMITED_SLOTS && SpellMemory.applies?(self)
+    return base unless SpellMemory.opt(:UNLIMITED_SLOTS) && SpellMemory.applies?(self)
     return base unless @skills
     [base, spellmemory_learned_count].max
   end

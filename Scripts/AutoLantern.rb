@@ -1,0 +1,144 @@
+#==============================================================================
+# ** Auto-Lantern for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
+#------------------------------------------------------------------------------
+#  In the game, equipping the Modified Lantern and pressing D in certain dark
+#  areas makes fire-fearing enemies (walking corpses, flame creatures) flinch
+#  for about 2.5 seconds: while they flinch they can't start a fight, so you
+#  can walk past them.
+#
+#  With this script that effect is always on in those areas: no lantern
+#  needed, no D press, no time limit.
+#
+#  Areas: Nightglow Mines, Hidden Passages, Circuit Breaker Room, Sewers,
+#  Sewer Flowerbed, Flowers Bloom Here, Cold Moonlit Path (every map that has
+#  the game's own lantern event). Everywhere else nothing changes.
+#
+#  Works on its own. Install: insert a new slot ABOVE "Main".
+#  Can be switched on/off from the Mod Menu if you install that too.
+#==============================================================================
+
+module AutoLantern
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
+  # Set to false to turn this script off.
+  ENABLED = true
+
+  # The game plays a little "flinch" animation on every scared enemy, over
+  # and over while the effect lasts. true = hide it (the enemies are still
+  # scared), false = show it like the real lantern does.
+  QUIET = true
+
+  # Game switch the lantern turns on (【驱散怕火的家伙】 "drive away things
+  # afraid of fire").
+  SWITCH_ID = 130
+
+  @real = 0
+  @map_cache = {}
+  @event_cache = {}
+
+  # Is this RPG::Event the game's lantern controller (needs lantern + D)?
+  def self.controller?(rpg_event)
+    @event_cache.fetch(rpg_event) do
+      @event_cache[rpg_event] = rpg_event.pages.any? do |page|
+        list = page.list || []
+        list.any? { |c| c.code == 111 && c.parameters[0] == 11 && c.parameters[1] == 16 } &&
+          list.any? { |c| c.code == 121 && c.parameters[0] <= SWITCH_ID &&
+                          c.parameters[1] >= SWITCH_ID && c.parameters[2] == 0 }
+      end
+    end
+  end
+
+  # Does the current map have the lantern event?
+  def self.lantern_map?
+    return false unless $game_map && $game_map.map_id > 0
+    id = $game_map.map_id
+    return @map_cache[id] if @map_cache.key?(id)
+    map = $game_map.instance_variable_get(:@map)
+    @map_cache[id] = !!(map && map.events.values.any? { |ev| controller?(ev) })
+  end
+
+  def self.active?
+    AutoLantern.opt(:ENABLED) && lantern_map?
+  end
+
+  # Read the real switch value inside the block.
+  def self.real
+    @real += 1
+    yield
+  ensure
+    @real -= 1
+  end
+
+  def self.reading_real?
+    @real > 0
+  end
+
+  # Call after switching ENABLED so event pages update.
+  def self.refresh
+    $game_map.need_refresh = true if $game_map
+  end
+end
+
+#==============================================================================
+# ** Switch 130 reads as ON in lantern areas
+#==============================================================================
+class Game_Switches
+  alias autolantern_get []
+  def [](switch_id)
+    if switch_id == AutoLantern::SWITCH_ID && !AutoLantern.reading_real? &&
+       AutoLantern.active?
+      return true
+    end
+    autolantern_get(switch_id)
+  end
+end
+
+#==============================================================================
+# ** The lantern event itself still sees the real value, so its
+#    "lantern runs out" page doesn't loop every 2.5 seconds
+#==============================================================================
+class Game_Event < Game_Character
+  alias autolantern_conditions_met? conditions_met?
+  def conditions_met?(page)
+    if @event && AutoLantern.controller?(@event)
+      AutoLantern.real { autolantern_conditions_met?(page) }
+    else
+      autolantern_conditions_met?(page)
+    end
+  end
+
+  # Is the page running now one that only exists because of the lantern?
+  def autolantern_scared_page?
+    return false unless @page && !AutoLantern.controller?(@event)
+    c = @page.condition
+    (c.switch1_valid && c.switch1_id == AutoLantern::SWITCH_ID) ||
+      (c.switch2_valid && c.switch2_id == AutoLantern::SWITCH_ID)
+  end
+end
+
+#==============================================================================
+# ** Quiet mode: skip the endless flinch animation / balloon
+#==============================================================================
+class Game_Interpreter
+  def autolantern_quiet?
+    return false unless AutoLantern.opt(:QUIET) && AutoLantern.active?
+    ev = $game_map.events[@event_id]
+    ev && ev.autolantern_scared_page?
+  end
+
+  alias autolantern_command_212 command_212
+  def command_212
+    return if autolantern_quiet?
+    autolantern_command_212
+  end
+
+  alias autolantern_command_213 command_213
+  def command_213
+    return if autolantern_quiet?
+    autolantern_command_213
+  end
+end

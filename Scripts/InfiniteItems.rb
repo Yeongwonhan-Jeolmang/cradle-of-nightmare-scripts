@@ -15,6 +15,12 @@
 #==============================================================================
 
 module InfiniteItems
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Set to false to turn this script off.
   ENABLED = true
 
@@ -30,7 +36,7 @@ module InfiniteItems
   EXCLUDE_ITEM_IDS = []
 
   def self.keep?(item)
-    ENABLED && item.is_a?(RPG::Item) && !EXCLUDE_ITEM_IDS.include?(item.id)
+    InfiniteItems.opt(:ENABLED) && item.is_a?(RPG::Item) && !EXCLUDE_ITEM_IDS.include?(item.id)
   end
 end
 
@@ -41,7 +47,7 @@ class Game_Party < Game_Unit
   #--------------------------------------------------------------------------
   alias infiniteitems_consume_item consume_item
   def consume_item(item)
-    return if InfiniteItems::INFINITE_USABLE_ITEMS && InfiniteItems.keep?(item)
+    return if InfiniteItems.opt(:INFINITE_USABLE_ITEMS) && InfiniteItems.keep?(item)
     infiniteitems_consume_item(item)
   end
   #--------------------------------------------------------------------------
@@ -62,7 +68,7 @@ class Game_BattlerBase
   #--------------------------------------------------------------------------
   alias infiniteitems_pay_skill_cost pay_skill_cost
   def pay_skill_cost(skill)
-    return infiniteitems_pay_skill_cost(skill) unless InfiniteItems::INFINITE_AMMO
+    return infiniteitems_pay_skill_cost(skill) unless InfiniteItems.opt(:INFINITE_AMMO)
     $game_party.infiniteitems_paying_skill = true
     begin
       infiniteitems_pay_skill_cost(skill)

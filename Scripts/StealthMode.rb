@@ -31,6 +31,12 @@
 #==============================================================================
 
 module StealthMode
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Key that toggles Stealth Mode (Windows virtual-key code). 0x73 = F4.
   # F3 = Item Giver, F5/F6/F9 = game, F7 = God Mode, F8 = One-Hit Kill.
   TOGGLE_KEY = 0x73
@@ -85,7 +91,7 @@ module StealthMode
     save_setting
     clear_stealth unless @enabled
     $game_map.need_refresh = true if $game_map
-    if SHOW_BANNER
+    if StealthMode.opt(:SHOW_BANNER)
       StealthBanner.show(@enabled ? "STEALTH MODE ENABLED" : "STEALTH MODE DISABLED",
                          @enabled ? Color.new(120, 200, 255) : Color.new(192, 192, 192))
     end
@@ -103,7 +109,7 @@ module StealthMode
     return unless enabled? && $game_player && $game_map && $game_party
     count = $game_player.instance_variable_get(:@stealth_count) || 0
     $game_player.stealth_count = 9999 if count < 1000
-    return unless NATIVE_SNEAK
+    return unless StealthMode.opt(:NATIVE_SNEAK)
     return if $game_map.interpreter.running? || $game_message.busy?
     if on_break_region?
       remove_sneak
@@ -134,7 +140,7 @@ module StealthMode
   def self.clear_stealth
     return unless $game_player && $game_party
     $game_player.reset_stealth
-    remove_sneak if NATIVE_SNEAK
+    remove_sneak if StealthMode.opt(:NATIVE_SNEAK)
   end
 
   #--------------------------------------------------------------------------
@@ -146,6 +152,7 @@ module StealthMode
 
   def self.poll_key
     down = (GetAsyncKeyState.call(TOGGLE_KEY) & 0x8000) != 0
+    down &&= (GetAsyncKeyState.call(0x10) & 0x8000) == 0   # Shift+key belongs to another mod
     down &&= (GAME_HWND == 0 || GetForegroundWindow.call == GAME_HWND)
     toggle if down && !@was_down
     @was_down = down
@@ -169,7 +176,7 @@ end
 class Game_Event < Game_Character
   alias stealthmode_check_event_trigger_touch check_event_trigger_touch
   def check_event_trigger_touch(x, y)
-    if StealthMode::NO_ENEMY_BUMPS && StealthMode.enabled? && @symbol_encount
+    if StealthMode.opt(:NO_ENEMY_BUMPS) && StealthMode.enabled? && @symbol_encount
       return
     end
     stealthmode_check_event_trigger_touch(x, y)
@@ -183,7 +190,7 @@ class Game_CommonEvent
   alias stealthmode_active? active?
   def active?
     if @event && @event.id == StealthMode::TIMER_EVENT &&
-       StealthMode::NATIVE_SNEAK && StealthMode.enabled?
+       StealthMode.opt(:NATIVE_SNEAK) && StealthMode.enabled?
       return false
     end
     stealthmode_active?

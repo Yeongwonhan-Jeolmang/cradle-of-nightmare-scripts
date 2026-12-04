@@ -19,6 +19,12 @@
 #==============================================================================
 
 module GodMode
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Key that toggles God Mode. F5, F6 and F9 are already used by this game.
   # Options: :F7, :F8 (other scripts may use the rest).
   TOGGLE_KEY = :F7
@@ -114,7 +120,7 @@ module GodMode
 
   # Block scripted deaths outside of HP: traps, headshots, the Horror
   # (骇死) meter filling up, mimic chests, electric shocks, etc.
-  BLOCK_SCRIPTED_DEATHS = true
+  BLOCK_SCRIPTED_DEATHS = false
 
   # Common events that kill the player in this game:
   #   6   ★死亡           the death/respawn sequence everything funnels into
@@ -160,7 +166,7 @@ module GodMode
     @enabled = !!on
     save_setting
     cleanse_party if @enabled
-    if SHOW_BANNER
+    if GodMode.opt(:SHOW_BANNER)
       GodModeBanner.show(@enabled ? "GOD MODE ENABLED" : "GOD MODE DISABLED",
                          @enabled ? Color.new(255, 211, 77) : Color.new(192, 192, 192))
     end
@@ -185,7 +191,7 @@ module GodMode
   end
 
   def self.block_death_event?(id)
-    BLOCK_SCRIPTED_DEATHS && DEATH_EVENTS.include?(id) &&
+    GodMode.opt(:BLOCK_SCRIPTED_DEATHS) && DEATH_EVENTS.include?(id) &&
       $game_party && protects?($game_party.leader)
   end
 
@@ -221,8 +227,8 @@ class Game_Battler < Game_BattlerBase
     if protect
       @hp = old_hp if @hp < old_hp
       if user && user.enemy?
-        @mp = old_mp if GodMode::BLOCK_MP_DAMAGE && @mp < old_mp
-        @tp = old_tp if GodMode::BLOCK_TP_DAMAGE && @tp < old_tp
+        @mp = old_mp if GodMode.opt(:BLOCK_MP_DAMAGE) && @mp < old_mp
+        @tp = old_tp if GodMode.opt(:BLOCK_TP_DAMAGE) && @tp < old_tp
       end
     end
   ensure
@@ -239,11 +245,11 @@ class Game_Battler < Game_BattlerBase
       @result.hp_damage = 0
       @result.hp_drain  = 0
     end
-    if GodMode::BLOCK_MP_DAMAGE && @result.mp_damage > 0
+    if GodMode.opt(:BLOCK_MP_DAMAGE) && @result.mp_damage > 0
       @result.mp_damage = 0
       @result.mp_drain  = 0
     end
-    if GodMode::BLOCK_TP_DAMAGE && @result.tp_damage > 0
+    if GodMode.opt(:BLOCK_TP_DAMAGE) && @result.tp_damage > 0
       @result.tp_damage = 0
       @result.tp_drain  = 0 if @result.respond_to?(:tp_drain=)
     end

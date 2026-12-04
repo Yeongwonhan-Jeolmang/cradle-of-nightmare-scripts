@@ -24,10 +24,9 @@
 #==============================================================================
 
 module ItemGiver
-  # Key that opens the menu (Windows virtual-key code).
-  # 0x72 = F3. F5, F6, F7, F8 and F9 are used by the game / other mods.
-  # Examples: 0x71 = F2 (taken by RPG Maker's FPS display), 0x73 = F4,
-  #           0x7A = F11, 0xC0 = ` (backtick)
+  # Key that opens the menu (Windows virtual-key code). 0x72 = F3.
+  # Taken: F4 Stealth, F5/F6/F9 game, F7 God Mode, F8 One-Hit Kill,
+  # F11 Basket Teleport. Free examples: 0xC0 = ` (backtick), 0x2D = Insert
   OPEN_KEY = 0x72
 
   # Show key items (quest items, keys, boss souls...). Risky: can skip or
@@ -89,29 +88,38 @@ module ItemGiver
     obj.note.to_s.include?("<#{tag}>")
   end
 
+  # All categories are sorted in one pass the first time the menu opens,
+  # then reused.
   def self.list(category)
-    @cache ||= {}
-    @cache[category] ||= build_list(category)
+    build_all unless @cache
+    @cache[category] || []
   end
 
-  def self.build_list(category)
-    items   = $data_items.compact.select   { |i| allowed?(i) }
-    weapons = $data_weapons.compact.select { |w| allowed?(w) }
-    armors  = $data_armors.compact.select  { |a| allowed?(a) }
-    case category
-    when :items
-      items.select do |i|
-        !AMMO_IDS.include?(i.id) && i.itype_id == 1 &&
-          !%w(food book sm).any? { |t| tagged?(i, t) }
-      end + (ALLOW_KEY_ITEMS ? items.select { |i| i.itype_id == 2 } : [])
-    when :ammo      then items.select { |i| AMMO_IDS.include?(i.id) }
-    when :food      then items.select { |i| tagged?(i, "food") }
-    when :books     then items.select { |i| tagged?(i, "book") }
-    when :materials then items.select { |i| tagged?(i, "sm") && !AMMO_IDS.include?(i.id) }
-    when :weapons   then weapons.reject { |w| CATALYST_WTYPES.include?(w.wtype_id) }
-    when :catalysts then weapons.select { |w| CATALYST_WTYPES.include?(w.wtype_id) }
-    else armors.select { |a| armor_slot(a) == category }
+  def self.build_all
+    @cache = {}
+    CATEGORIES.each { |_, sym| @cache[sym] = [] }
+    $data_items.each do |i|
+      next unless allowed?(i)
+      sym = item_category(i)
+      @cache[sym] << i if sym && @cache[sym]
     end
+    $data_weapons.each do |w|
+      next unless allowed?(w)
+      @cache[CATALYST_WTYPES.include?(w.wtype_id) ? :catalysts : :weapons] << w
+    end
+    $data_armors.each do |a|
+      next unless allowed?(a)
+      sym = armor_slot(a)
+      @cache[sym] << a if @cache[sym]
+    end
+  end
+
+  def self.item_category(i)
+    return :ammo      if AMMO_IDS.include?(i.id)
+    return :food      if tagged?(i, "food")
+    return :books     if tagged?(i, "book")
+    return :materials if tagged?(i, "sm")
+    :items
   end
 
   # The game uses custom equip types (see "Equipment Dictionary" script):
@@ -135,6 +143,7 @@ module ItemGiver
 
   def self.poll_key
     down = (GetAsyncKeyState.call(OPEN_KEY) & 0x8000) != 0
+    down &&= (GetAsyncKeyState.call(0x10) & 0x8000) == 0   # Shift+key belongs to another mod
     down &&= (GAME_HWND == 0 || GetForegroundWindow.call == GAME_HWND)
     @requested = true if down && !@was_down
     @was_down = down
@@ -177,22 +186,67 @@ end
 # ** Window_ItemGiverList - items in the chosen tab
 #==============================================================================
 class Window_ItemGiverList < Window_Selectable
+  #  Only the rows on screen are drawn (about 14), instead of a tall image
+  #  holding the whole category. Switching tabs or scrolling just redraws
+  #  the visible rows.
   def initialize(x, y, width, height)
+    @data = []
+    @vtop = 0
     super
     @category = :none
-    @data = []
   end
 
   def category=(category)
     return if @category == category
     @category = category
-    refresh
-    self.oy = 0
+    @data = ItemGiver.list(category)
+    @vtop = 0
+    redraw_visible
   end
 
-  def col_max;  1;                 end
-  def item_max; @data ? @data.size : 1; end
+  def col_max;  1;                     end
+  def item_max; @data ? @data.size : 0; end
   def item;     @data && index >= 0 ? @data[index] : nil; end
+
+  # Contents only as tall as the window's visible area
+  def contents_height
+    [height - standard_padding * 2, 1].max
+  end
+
+  # Scrolling: remember the top row ourselves instead of moving contents
+  def top_row
+    @vtop || 0
+  end
+
+  def top_row=(row)
+    row = [[row, row_max - 1].min, 0].max
+    return if row == @vtop
+    @vtop = row
+    redraw_visible
+  end
+
+  # Row positions are relative to the current top row
+  def item_rect(index)
+    rect = super
+    rect.y -= top_row * item_height
+    rect
+  end
+
+  def draw_all_items
+    first = top_row
+    last  = [first + page_row_max, item_max].min - 1
+    (first..last).each { |i| draw_item(i) }
+  end
+
+  def redraw_visible
+    contents.clear
+    draw_all_items
+  end
+
+  def refresh
+    @data = ItemGiver.list(@category)
+    redraw_visible
+  end
 
   def free_space(obj)
     $game_party.max_item_number(obj) - $game_party.item_number(obj)
@@ -206,14 +260,11 @@ class Window_ItemGiverList < Window_Selectable
     enable?(item)
   end
 
-  def make_item_list
-    @data = ItemGiver.list(@category)
-  end
-
   def draw_item(index)
     obj = @data[index]
     return unless obj
     rect = item_rect(index)
+    return if rect.y < 0 || rect.y >= contents.height
     rect.width -= 4
     draw_item_name(obj, rect.x, rect.y, enable?(obj), rect.width - 80)
     change_color(normal_color, enable?(obj))
@@ -222,12 +273,6 @@ class Window_ItemGiverList < Window_Selectable
 
   def update_help
     @help_window.set_item(item)
-  end
-
-  def refresh
-    make_item_list
-    create_contents
-    draw_all_items
   end
 end
 
@@ -292,6 +337,7 @@ class Scene_ItemGiver < Scene_MenuBase
 
   def start
     super
+    ItemGiver.list(:items)   # sorts every category the first time
     create_help_window
     create_category_window
     create_list_window
@@ -373,7 +419,7 @@ class Scene_ItemGiver < Scene_MenuBase
   def close_number
     @number_window.close
     @number_window.deactivate
-    @list_window.refresh
+    @list_window.redraw_current_item
     @list_window.activate
   end
 end

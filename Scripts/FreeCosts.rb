@@ -15,6 +15,12 @@
 #==============================================================================
 
 module FreeCosts
+  # Settings can be changed in-game from the Mod Menu (falls back to the
+  # values above when the menu isn't installed).
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Set to false to turn this whole script off.
   ENABLED = true
 
@@ -37,7 +43,7 @@ module FreeCosts
   COMPOSE_SWITCH = 11
 
   def self.on?(option)
-    ENABLED && option
+    FreeCosts.opt(:ENABLED) && option
   end
 end
 
@@ -50,7 +56,7 @@ class Scene_Shop < Scene_MenuBase
   #--------------------------------------------------------------------------
   alias freecosts_buying_price buying_price
   def buying_price
-    return 0 if FreeCosts.on?(FreeCosts::FREE_SHOP_PRICES)
+    return 0 if FreeCosts.on?(FreeCosts.opt(:FREE_SHOP_PRICES))
     freecosts_buying_price
   end
   #--------------------------------------------------------------------------
@@ -67,7 +73,7 @@ class Scene_Shop < Scene_MenuBase
   end
 
   def freecosts_without_compose
-    return yield unless FreeCosts.on?(FreeCosts::FREE_CRAFTING)
+    return yield unless FreeCosts.on?(FreeCosts.opt(:FREE_CRAFTING))
     sid = FreeCosts::COMPOSE_SWITCH
     old = $game_switches[sid]
     $game_switches[sid] = false
@@ -85,12 +91,12 @@ class Window_ShopBuy < Window_Selectable
   #--------------------------------------------------------------------------
   alias freecosts_enable? enable?
   def enable?(item)
-    return freecosts_enable?(item) unless FreeCosts::ENABLED
+    return freecosts_enable?(item) unless FreeCosts.opt(:ENABLED)
     return false unless item && !$game_party.item_max?(item)
-    unless FreeCosts::FREE_SHOP_PRICES
+    unless FreeCosts.opt(:FREE_SHOP_PRICES)
       return false unless price(item) <= @money
     end
-    unless FreeCosts::FREE_CRAFTING
+    unless FreeCosts.opt(:FREE_CRAFTING)
       return false if respond_to?(:composable?) && !composable?(item)
     end
     true
@@ -104,7 +110,7 @@ if defined?(MrTS_Requirements_Window)
 class MrTS_Requirements_Window < Window_Base
   alias freecosts_craft_item craft_item
   def craft_item
-    return freecosts_craft_item unless FreeCosts.on?(FreeCosts::FREE_CRAFTING)
+    return freecosts_craft_item unless FreeCosts.on?(FreeCosts.opt(:FREE_CRAFTING))
     return unless @item_list
     party = $game_party
     count = lambda { |it| party.respond_to?(:craft_item_number) ?
@@ -141,7 +147,7 @@ end
 class Game_Interpreter
   alias freecosts_command_125 command_125
   def command_125
-    return if FreeCosts.on?(FreeCosts::FREE_EVENT_SOUL_COSTS) && @params[0] == 1
+    return if FreeCosts.on?(FreeCosts.opt(:FREE_EVENT_SOUL_COSTS)) && @params[0] == 1
     freecosts_command_125
   end
 end
