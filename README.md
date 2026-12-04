@@ -1,2 +1,198 @@
 # cradle-of-nightmare-scripts
-A repo of ruby scripts to make the game easier or completely effortless.
+
+Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings and Fang Yu's questline.
+
+- **22 scripts**, each works **on its own** in any combination.
+- An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
+- **F-key hotkeys** that work with or without the menu.
+
+> Made for **Cradle of Nightmare v3.0.0 with the English patch** (RPG Maker VX Ace). Other versions may use different switches and variables.
+
+---
+
+## Contents
+
+- [Installing](#installing)
+- [Hotkeys](#hotkeys)
+- [Mod Menu](#mod-menu)
+- [Scripts](#scripts)
+- [Ending requirements](#ending-requirements)
+- [Configuring without the menu](#configuring-without-the-menu)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+---
+
+## Installing
+
+You need the **RPG Maker VX Ace** editor to add scripts to the game.
+
+### 1. Open the game in the editor
+
+The game ships without a project file, so make one:
+
+1. In the game folder (where `Game.exe` is), create a text file named **`Game.rvproj2`**.
+2. Put this single line in it and save:
+   ```
+   RPGVXAce 1.02
+   ```
+3. Double-click `Game.rvproj2` to open the game in RPG Maker VX Ace.
+
+**Back up `Data/Scripts.rvdata2` first**, so you can undo everything by copying it back.
+
+### 2. Add the scripts
+
+1. Open the **Script Editor** (F11 in the editor).
+2. Scroll to the bottom of the list on the left. For each script you want:
+   - right-click **Main** → **Insert**,
+   - give the new slot a name (e.g. `God Mode`),
+   - open the matching file from [`Scripts/`](Scripts) and paste its whole contents into the slot.
+3. If you use [`ModMenu.rb`](Scripts/ModMenu.rb), make it the **last** slot, directly above **Main**.
+4. Click **OK**, save the project (Ctrl+S), and start the game from `Game.exe`.
+
+Order doesn't matter for the other scripts.
+
+### Uninstalling
+
+Delete a script's slot in the Script Editor, or restore your backed-up `Scripts.rvdata2`.
+Mod settings are saved in `ModToggles.dat` in the game folder; delete it to reset every setting.
+
+---
+
+## Hotkeys
+
+| Key | Without Shift | With Shift |
+|---|---|---|
+| **F3** | Item Giver | Boss Tracker |
+| **F4** | Stealth Mode on/off | Freeze Enemies on/off |
+| **F7** | God Mode on/off | Ending Tracker |
+| **F8** | One-Hit Kill on/off | Fang Yu Tracker |
+| **F11** | Flower Basket Teleport | — |
+| **M** | Mod Menu | — |
+
+- A hotkey only works if its script is installed.
+- God Mode, One-Hit Kill, Stealth Mode and Freeze Enemies show a short on/off banner.
+- Screens such as the Item Giver, Teleport and the trackers open on the map, but not during cutscenes or conversations.
+- The Mod Menu's **F-key shortcuts** setting turns all of these hotkeys off, if you'd rather use only the menu.
+
+---
+
+## Mod Menu
+
+[`ModMenu.rb`](Scripts/ModMenu.rb) adds one screen for every installed mod.
+
+| Key | Action |
+|---|---|
+| Enter | Switch the selected mod on/off, or open a tool |
+| → or Shift | Open that mod's options (mods marked **›**) |
+| Esc | Back / close |
+
+- Only installed mods are listed.
+- Settings are saved in `ModToggles.dat`, so they're the same in every save file and survive restarts.
+- With the menu installed, **Keep Souls, Free Skills, Free Costs, Infinite Items and Infinite Flasks start off** until you switch them on. Without the menu they're on as soon as they're installed.
+
+---
+
+## Scripts
+
+### Cheats
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. | Block MP damage · Block TP damage · Survive trap & horror deaths (off by default; some story events kill you on purpose) · On/off banner |
+| [One-Hit Kill](Scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
+| [Keep Souls](Scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
+| [Free Skills](Scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |
+| [Free Costs](Scripts/FreeCosts.rb) | Shops, crafting and soul payments are free. | Free shops · Free crafting · Free soul costs in events |
+| [Infinite Items](Scripts/InfiniteItems.rb) | Items aren't used up. | Usable items · Ammo |
+| [Infinite Flasks](Scripts/InfiniteFlasks.rb) | Cordyceps flasks are never used up. | — |
+| [Spell Memory](Scripts/SpellMemory.rb) | Every learned spell is usable without memorizing it. | All spells in battle · Unlimited memory slots |
+| [No Sanity Loss](Scripts/NoSanityLoss.rb) | Sanity doesn't drop, except where the story depends on it. | From events & enemies · Spread Madness cost · Item costs |
+
+### Exploring
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [Stealth Mode](Scripts/StealthMode.rb) · F4 | Enemies don't notice you (the game's own stealth, with no time limit). Tiles where the game always reveals you still do. | Game's sneaking state · Enemies can't bump into you · On/off banner |
+| [Freeze Enemies](Scripts/FreezeEnemies.rb) · Shift+F4 | Enemies on the map stop moving entirely. Walking into one still starts the fight; cutscenes still move them. | — |
+| [Auto-Lantern](Scripts/AutoLantern.rb) | In the 12 dark areas where the lantern works, fire-fearing enemies always flinch and can't start a fight. No lantern or D press needed. | Hide the flinch animation |
+| [Flower Basket Teleport](Scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. | — |
+| [Item Giver](Scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Story-critical and key items are excluded so they can't break the game. | — |
+
+### Battle info
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [Enemy HP Display](Scripts/EnemyHPDisplay.rb) | HP numbers inside enemy HP bars and on the boss bar. Numbers shrink or shorten to fit; in boss fights the other bars move clear of the boss bar. | Number style · Boss bar number · Boss bar number style · Show bars the game hides · Keep clear of the boss bar |
+| [Enemy Weakness Display](Scripts/EnemyWeakness.rb) | While targeting, shows what the enemy is weak to, resists and is immune to, its physical/magic damage reduction, and its status immunities. | — |
+| [Charge Warning](Scripts/ChargeWarning.rb) | When an enemy winds up (gold action gauge), names the windup and the attack coming, e.g. *Powerful Windup: Gunfire Barrage*. | Also show spells being cast |
+| [Damage Log](Scripts/DamageLog.rb) | Lists your last hits: damage (★ = critical), skill, target, damage type, and the weakness/resistance multiplier the game applied. | Include hits you take · Hits shown (4/6/8/10) |
+
+### Trackers
+
+| Script | What it does |
+|---|---|
+| [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. Shift hides beaten bosses. |
+| [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and battle count. |
+| [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. |
+
+### Mod Menu
+
+| Script | What it does |
+|---|---|
+| [Mod Menu](Scripts/ModMenu.rb) · M | One screen to switch every installed mod and its options, and open the tools. Install it last. |
+
+---
+
+## Ending requirements
+
+These are the conditions the game itself checks (common event 250); the Ending Tracker shows your progress on each.
+
+| Ending | Requirements |
+|---|---|
+| **Day** | Fang Yu found · Miriam's Humanity · Primordial Humanity · Primordial Abyss · the meridians destroyed (Inverted Room "Dark Room", Seaside Fortress Basement) · Soul Sludge 100+ |
+| **Dusk** | Fang Yu never found · 60+ battles won · Smoldering Petal \| Fang Yu defeated · Soul Sludge 200+ |
+| **Night** | The default: open whenever Dusk isn't. |
+
+Day and Dusk shut each other out: whichever you earn first stays. You choose your ending at the Common Factor, Beneath the Spiral of The End, after defeating the Beacon of The End.
+
+---
+
+## Configuring without the menu
+
+Every script starts with a settings block you can edit in the Script Editor:
+
+```ruby
+module FreeCosts
+  ENABLED = true
+  FREE_SHOP_PRICES = true
+  FREE_CRAFTING = true
+  ...
+```
+
+- `ENABLED = false` turns a script off without removing it.
+- Hotkeys are set by `TOGGLE_KEY` / `OPEN_KEY` (Windows virtual-key codes); set one to `nil` to remove that hotkey.
+- When the Mod Menu is installed, anything changed in the menu takes priority over these values.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| A hotkey does nothing | Make sure the game window is focused and the script is installed. In the Mod Menu, check **F-key shortcuts** is ON. Screens don't open during cutscenes or conversations. |
+| Teleport buzzes and doesn't open | The game isn't allowing it right now: you're on the world map, in a cutscene, the game has the menu disabled, an invasion is in progress, or you're frozen in place. Or you haven't unlocked any flower baskets yet. |
+| A mod seems stuck on or off | Check it in the Mod Menu, or delete `ModToggles.dat` to reset all settings. |
+| Error when the game starts | Check every script was pasted completely and that `ModMenu` is the last slot above **Main**. |
+| Bars or labels overlap in a battle | In the Mod Menu, turn off **Keep clear of the boss bar** or **Show bars the game hides** under Enemy HP Display, and open an issue saying which fight it was. |
+
+---
+
+## Notes
+
+- Scripts hook into the game's existing code without replacing it, so the game's own features keep working.
+- This is a fan project and isn't affiliated with the developers of Cradle of Nightmare. The repository contains only these scripts, not any game files.
+
+## License
+
+[MIT](LICENSE) © 2026 Rim Kyung-Mi
