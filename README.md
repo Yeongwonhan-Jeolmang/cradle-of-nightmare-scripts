@@ -74,6 +74,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 - God Mode, One-Hit Kill, Stealth Mode and Freeze Enemies show a short on/off banner.
 - Screens such as the Item Giver, Teleport and the trackers open on the map, but not during cutscenes or conversations.
 - The Mod Menu's **F-key shortcuts** setting turns all of these hotkeys off, if you'd rather use only the menu.
+- The Mod Menu lists every mod even if you didn't install it. A mod whose script is missing shows greyed out as **not installed**. Selecting it does nothing, and the menu saves no settings for it.
 
 ---
 
