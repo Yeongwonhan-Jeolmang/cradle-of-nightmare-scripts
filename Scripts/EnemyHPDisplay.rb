@@ -35,7 +35,7 @@ module EnemyHPDisplay
 
   # Largest and smallest font size tried inside the small bar.
   FONT_MAX = 12
-  FONT_MIN = 9
+  FONT_MIN = 11
 
   COLOR = Color.new(255, 255, 255)
 
@@ -44,11 +44,16 @@ module EnemyHPDisplay
   # ...except enemies with at least this much max HP (scripted / unkillable).
   HIDDEN_MAX_HP_LIMIT = 999999
 
+  # In boss fights the game puts the boss bar on the same line as the small
+  # bars. Lift the small bars (and the boss's state icons) above the boss bar
+  # and its name so nothing overlaps.
+  LIFT_ABOVE_BOSS_BAR = true
+
   # ---- Big boss bar ----------------------------------------------------------
   SHOW_BOSS_NUMBERS = true
   # :current_max or :current or :percent
   BOSS_FORMAT    = :current_max
-  BOSS_FONT_SIZE = 16
+  BOSS_FONT_SIZE = 14
   BOSS_COLOR     = Color.new(255, 255, 255)
 
   def self.text(hp, mhp, fmt)
@@ -63,6 +68,14 @@ module EnemyHPDisplay
     enemy.respond_to?(:boss_hp_meter) && enemy.boss_hp_meter
   end
 
+  # Is a boss with the big bar alive in this battle?
+  def self.boss_fight?
+    return false unless $game_troop
+    $game_troop.members.any? { |e| boss?(e) && e.exist? && !e.dead? }
+  rescue
+    false
+  end
+
   # Formats to try, starting with the chosen one.
   def self.fallbacks
     order = [:current_max, :current, :percent]
@@ -74,6 +87,31 @@ end
 # ** Small bar under each enemy (script "敌人HP条")
 #==============================================================================
 class Sprite_EnemyStatus < Sprite_Base
+  #--------------------------------------------------------------------------
+  # * Raise everything drawn for an enemy while @ehp_lift is set
+  #--------------------------------------------------------------------------
+  alias enemyhpdisplay_container_y container_y
+  def container_y(enemy_sprite)
+    enemyhpdisplay_container_y(enemy_sprite) - (@ehp_lift || 0)
+  end
+
+  def enemyhpdisplay_lift_amount
+    return 0 unless EnemyHPDisplay::ENABLED && EnemyHPDisplay::LIFT_ABOVE_BOSS_BAR
+    return 0 unless EnemyHPDisplay.boss_fight?
+    top = ($game_system.boss_hp_meter[1] rescue nil) || MOG_BOSS_HP_METER::LAYOUT_POSITION[1]
+    limit = top + MOG_BOSS_HP_METER::NAME_POSITION[1] - 4     # above the boss name
+    bottom = Saba::SesUi::CONTAINER_Y + Saba::SesUi::BAR_OFFSET_Y + EnemyHPDisplay::BAR_HEIGHT
+    [bottom - limit, 0].max
+  end
+
+  alias enemyhpdisplay_draw_status draw_status
+  def draw_status
+    @ehp_lift = enemyhpdisplay_lift_amount
+    enemyhpdisplay_draw_status
+  ensure
+    @ehp_lift = 0
+  end
+
   #--------------------------------------------------------------------------
   # * Taller bar with the number inside it; nothing for bosses
   #--------------------------------------------------------------------------
@@ -176,7 +214,7 @@ class Sprite_EnemyStatus < Sprite_Base
   def define_note?(item, name)
     if EnemyHPDisplay::ENABLED && EnemyHPDisplay::SHOW_HIDDEN_ENEMIES && item &&
        item.params[0] < EnemyHPDisplay::HIDDEN_MAX_HP_LIMIT &&
-       item.note !~ /<Boss HP Meter>/
+       item.note !~ /<Boss HP Meter>/ && !EnemyHPDisplay.boss_fight?
       return false
     end
     enemyhpdisplay_define_note?(item, name)
