@@ -81,13 +81,23 @@ module ModMenu
   #   Other ideas: 0x09 Tab, 0xC0 the ` key.
   OPEN_KEY = 0x4D
 
-  # label, help, get, set, options, action
-  Entry  = Struct.new(:label, :help, :get, :set, :options, :action)
+  # label, help, get, set, options, action, missing (file name when the
+  # script isn't installed: the entry is then greyed out and does nothing)
+  Entry  = Struct.new(:label, :help, :get, :set, :options, :action, :missing) do
+    def available?; missing.nil?; end
+  end
   # label, help, kind (:bool / :cycle), get, set, values {value => text}
   Option = Struct.new(:label, :help, :kind, :get, :set, :values)
 
   def self.mod(name)
     Object.const_defined?(name) ? Object.const_get(name) : nil
+  end
+
+  # A greyed-out placeholder for a mod whose script isn't installed.
+  # It has no get/set/action, so it can't change or save anything.
+  def self.missing(list, label, name)
+    list << Entry.new(label, "Not installed: add Scripts/#{name}.rb above Mod Menu.",
+                      nil, nil, [], nil, "#{name}.rb")
   end
 
   #--------------------------------------------------------------------------
@@ -121,7 +131,7 @@ module ModMenu
   # A mod switched by its ENABLED setting.
   def self.setting_mod(list, name, label, help, &opts)
     m = mod(name)
-    return unless m && m.const_defined?(:ENABLED)
+    return missing(list, label, name) unless m && m.const_defined?(:ENABLED)
     on = bool(m, :ENABLED, label, help)
     options = opts ? opts.call(m).compact : []
     list << Entry.new(label, help, on.get, on.set, options, nil)
@@ -130,7 +140,7 @@ module ModMenu
   # A mod with its own enabled?/set (God Mode, One-Hit Kill, Stealth, Freeze).
   def self.switch_mod(list, name, label, help, &opts)
     m = mod(name)
-    return unless m && m.respond_to?(:set) && m.respond_to?(:enabled?)
+    return missing(list, label, name) unless m && m.respond_to?(:set) && m.respond_to?(:enabled?)
     options = opts ? opts.call(m).compact : []
     list << Entry.new(label, help, lambda { m.enabled? }, lambda { |v| m.set(v) }, options, nil)
   end
@@ -192,22 +202,32 @@ module ModMenu
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
       l << Entry.new("Item Giver", "Give yourself items.", nil, nil, [], lambda { ModMenu.open_item_giver })
+    else
+      missing(l, "Item Giver", "ItemGiver")
     end
     if mod(:BasketTeleport) && defined?(Scene_BasketTeleport)
       l << Entry.new("Flower Basket Teleport", "Travel to any flower basket you've unlocked.",
                      nil, nil, [], lambda { ModMenu.open_teleport })
+    else
+      missing(l, "Flower Basket Teleport", "BasketTeleport")
     end
     if mod(:EndingTracker) && defined?(Scene_EndingTracker)
       l << Entry.new("Ending Tracker", "Which ending you can get and what each still needs.",
                      nil, nil, [], lambda { SceneManager.goto(Scene_EndingTracker); true })
+    else
+      missing(l, "Ending Tracker", "EndingTracker")
     end
     if mod(:FangYuTracker) && defined?(Scene_FangYuTracker)
       l << Entry.new("Fang Yu Tracker", "Where Fang Yu is and the next step of her questline.",
                      nil, nil, [], lambda { SceneManager.goto(Scene_FangYuTracker); true })
+    else
+      missing(l, "Fang Yu Tracker", "FangYuTracker")
     end
     if mod(:BossTracker) && defined?(Scene_BossTracker)
       l << Entry.new("Boss Tracker", "Which bosses you've beaten and which are left.",
                      nil, nil, [], lambda { ModMenu.open_boss_tracker })
+    else
+      missing(l, "Boss Tracker", "BossTracker")
     end
     l
   end
@@ -308,7 +328,7 @@ class Window_ModMenu < Window_Command
   def visible_line_number; [[@entries.size, 1].max, 15].min; end   # scrolls past 15
 
   def make_command_list
-    @entries.each_with_index { |e, i| add_command(e.label, :entry, true, i) }
+    @entries.each_with_index { |e, i| add_command(e.label, :entry, e.available?, i) }
   end
 
   def entry
@@ -318,6 +338,13 @@ class Window_ModMenu < Window_Command
   def draw_item(index)
     e = @entries[@list[index][:ext]]
     rect = item_rect_for_text(index)
+    unless e.available?
+      change_color(normal_color, false)
+      draw_text(rect, e.label)
+      draw_text(rect, "not installed  ", 2)
+      change_color(normal_color)
+      return
+    end
     change_color(normal_color)
     draw_text(rect, e.label)
     if e.action
@@ -332,14 +359,14 @@ class Window_ModMenu < Window_Command
   def update_help
     e = entry
     return @help_window.set_text("") unless e
-    extra = e.options.empty? ? "" : "   (→ options)"
+    extra = (!e.available? || e.options.empty?) ? "" : "   (→ options)"
     @help_window.set_text(e.help + extra)
   end
 
   # → or Shift opens the options of the selected mod
   def process_handling
     return unless open? && active
-    if entry && !entry.options.empty? && (Input.trigger?(:RIGHT) || Input.trigger?(:A))
+    if entry && entry.available? && !entry.options.empty? && (Input.trigger?(:RIGHT) || Input.trigger?(:A))
       Sound.play_ok
       deactivate
       call_handler(:options)
@@ -434,6 +461,10 @@ class Scene_ModMenu < Scene_MenuBase
 
   def on_entry
     e = @list.entry
+    unless e && e.available?          # not installed: never touch settings
+      Sound.play_buzzer
+      return @list.activate
+    end
     if e.action
       ok = e.action.call
       unless ok
@@ -450,6 +481,7 @@ class Scene_ModMenu < Scene_MenuBase
 
   def on_options
     e = @list.entry
+    return @list.activate unless e && e.available? && !e.options.empty?
     @options.setup(e)
     @options.x = (Graphics.width - @options.width) / 2
     @options.y = [[@list.y + @list.cursor_rect.y + 24, @help_window.y - @options.height].min, @title.height].max
