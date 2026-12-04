@@ -141,6 +141,7 @@ module BasketTeleport
 
   def self.poll_key
     down = (GetAsyncKeyState.call(OPEN_KEY) & 0x8000) != 0
+    down &&= (GetAsyncKeyState.call(0x10) & 0x8000) == 0   # Shift+key belongs to another mod
     down &&= (GAME_HWND == 0 || GetForegroundWindow.call == GAME_HWND)
     @requested = true if down && !@was_down
     @was_down = down

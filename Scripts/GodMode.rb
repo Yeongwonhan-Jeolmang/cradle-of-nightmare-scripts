@@ -25,6 +25,14 @@ module GodMode
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
 
+  # Shift held? (Shift+key combos belong to other mods)
+  SHIFT_STATE = Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i')
+  def self.shift_held?
+    (SHIFT_STATE.call(0x10) & 0x8000) != 0
+  rescue
+    false
+  end
+
   # Key that toggles God Mode. F5, F6 and F9 are already used by this game.
   # Options: :F7, :F8 (other scripts may use the rest).
   TOGGLE_KEY = :F7
@@ -421,7 +429,7 @@ class << Input
   alias godmode_input_update update
   def update
     godmode_input_update
-    GodMode.toggle if trigger?(GodMode::TOGGLE_KEY)
+    GodMode.toggle if trigger?(GodMode::TOGGLE_KEY) && !GodMode.shift_held?   # Shift+key belongs to another mod
   end
 end
 

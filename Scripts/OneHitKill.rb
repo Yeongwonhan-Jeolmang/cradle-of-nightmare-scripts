@@ -23,6 +23,14 @@ module OneHitKill
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
 
+  # Shift held? (Shift+key combos belong to other mods)
+  SHIFT_STATE = Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i')
+  def self.shift_held?
+    (SHIFT_STATE.call(0x10) & 0x8000) != 0
+  rescue
+    false
+  end
+
   # Key that toggles One-Hit Kill. F5, F6 and F9 are already used by this
   # game, and God Mode uses F7.
   TOGGLE_KEY = :F8
@@ -182,7 +190,7 @@ class << Input
   alias onehitkill_input_update update
   def update
     onehitkill_input_update
-    OneHitKill.toggle if trigger?(OneHitKill::TOGGLE_KEY)
+    OneHitKill.toggle if trigger?(OneHitKill::TOGGLE_KEY) && !OneHitKill.shift_held?   # Shift+key belongs to another mod
   end
 end
 

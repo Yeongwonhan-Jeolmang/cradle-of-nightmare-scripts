@@ -11,7 +11,8 @@
 #  - Everything is remembered in ModToggles.dat (game folder), across saves.
 #  - "F-key shortcuts" turns the hotkeys of the other mods on or off
 #    (F3 Item Giver, F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport,
-#    Shift+F3 Boss Tracker, Shift+F4 Freeze Enemies).
+#    Shift+F3 Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending Tracker,
+#    Shift+F8 Fang Yu Tracker).
 #
 #  Install: insert a new slot ABOVE "Main", BELOW all the other mods.
 #==============================================================================
@@ -182,7 +183,12 @@ module ModMenu
       bool(m, :SHOW_HIDDEN_ENEMIES, "Show hidden bars", "Bars for statues and props the game hides."),
       bool(m, :LIFT_ABOVE_BOSS_BAR, "Keep clear of boss bar", "Move other bars above the boss bar in boss fights.")] end
     setting_mod(l, :EnemyWeakness, "Enemy Weakness Display", "Weaknesses and resistances while targeting.")
-    l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11, Shift+F3, Shift+F4).",
+    setting_mod(l, :ChargeWarning, "Charge Warning", "Names the heavy attack an enemy is winding up.") do |m| [
+      bool(m, :SHOW_CASTING, "Show spells being cast", "Also name the spell when the gauge is blue.")] end
+    setting_mod(l, :DamageLog, "Damage Log", "Recent hits: damage, type, weakness or resistance.") do |m| [
+      bool(m, :SHOW_HITS_TAKEN, "Include hits you take", "Also list damage the party takes."),
+      cycle(m, :LINES, "Hits shown", "How many recent hits to list.", { 4 => "4", 6 => "6", 8 => "8", 10 => "10" })] end
+    l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11 and Shift+F3/F4/F7/F8).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
       l << Entry.new("Item Giver", "Give yourself items.", nil, nil, [], lambda { ModMenu.open_item_giver })
@@ -190,6 +196,14 @@ module ModMenu
     if mod(:BasketTeleport) && defined?(Scene_BasketTeleport)
       l << Entry.new("Flower Basket Teleport", "Travel to any flower basket you've unlocked.",
                      nil, nil, [], lambda { ModMenu.open_teleport })
+    end
+    if mod(:EndingTracker) && defined?(Scene_EndingTracker)
+      l << Entry.new("Ending Tracker", "Which ending you can get and what each still needs.",
+                     nil, nil, [], lambda { SceneManager.goto(Scene_EndingTracker); true })
+    end
+    if mod(:FangYuTracker) && defined?(Scene_FangYuTracker)
+      l << Entry.new("Fang Yu Tracker", "Where Fang Yu is and the next step of her questline.",
+                     nil, nil, [], lambda { SceneManager.goto(Scene_FangYuTracker); true })
     end
     if mod(:BossTracker) && defined?(Scene_BossTracker)
       l << Entry.new("Boss Tracker", "Which bosses you've beaten and which are left.",
@@ -250,7 +264,7 @@ end
     define_method(:toggle) { modmenu_toggle if ModMenu.hotkeys? }
   end
 end
-[:ItemGiver, :BasketTeleport, :FreezeEnemies, :BossTracker].each do |mn|
+[:ItemGiver, :BasketTeleport, :FreezeEnemies, :BossTracker, :EndingTracker, :FangYuTracker].each do |mn|
   m = ModMenu.mod(mn)
   next unless m && m.respond_to?(:poll_key)
   m.singleton_class.class_eval do
@@ -291,7 +305,7 @@ class Window_ModMenu < Window_Command
   end
 
   def window_width;        420; end
-  def visible_line_number; [[@entries.size, 1].max, 15].min; end
+  def visible_line_number; [[@entries.size, 1].max, 15].min; end   # scrolls past 15
 
   def make_command_list
     @entries.each_with_index { |e, i| add_command(e.label, :entry, true, i) }
