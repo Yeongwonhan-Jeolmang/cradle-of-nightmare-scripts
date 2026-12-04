@@ -7,12 +7,13 @@
 #    → / Shift  open that mod's options (mods marked "›")
 #    Esc        back / close
 #
-#  - Only mods you have installed are listed.
+#  - Every mod is listed; ones you haven't installed are greyed out
+#    ("not installed") and can't be switched or saved.
 #  - Everything is remembered in ModToggles.dat (game folder), across saves.
 #  - "F-key shortcuts" turns the hotkeys of the other mods on or off
 #    (F3 Item Giver, F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport,
 #    Shift+F3 Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending Tracker,
-#    Shift+F8 Fang Yu Tracker).
+#    Shift+F8 Fang Yu Tracker, Shift+F11 Soul Editor).
 #
 #  Install: insert a new slot ABOVE "Main", BELOW all the other mods.
 #==============================================================================
@@ -198,12 +199,18 @@ module ModMenu
     setting_mod(l, :DamageLog, "Damage Log", "Recent hits: damage, type, weakness or resistance.") do |m| [
       bool(m, :SHOW_HITS_TAKEN, "Include hits you take", "Also list damage the party takes."),
       cycle(m, :LINES, "Hits shown", "How many recent hits to list.", { 4 => "4", 6 => "6", 8 => "8", 10 => "10" })] end
-    l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11 and Shift+F3/F4/F7/F8).",
+    l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11 and Shift+F3/F4/F7/F8/F11).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
       l << Entry.new("Item Giver", "Give yourself items.", nil, nil, [], lambda { ModMenu.open_item_giver })
     else
       missing(l, "Item Giver", "ItemGiver")
+    end
+    if mod(:SoulEditor) && defined?(Scene_SoulEditor)
+      l << Entry.new("Soul Editor", "Add, remove or set your souls by any amount.",
+                     nil, nil, [], lambda { SceneManager.goto(Scene_SoulEditor); true })
+    else
+      missing(l, "Soul Editor", "SoulEditor")
     end
     if mod(:BasketTeleport) && defined?(Scene_BasketTeleport)
       l << Entry.new("Flower Basket Teleport", "Travel to any flower basket you've unlocked.",
@@ -284,7 +291,7 @@ end
     define_method(:toggle) { modmenu_toggle if ModMenu.hotkeys? }
   end
 end
-[:ItemGiver, :BasketTeleport, :FreezeEnemies, :BossTracker, :EndingTracker, :FangYuTracker].each do |mn|
+[:ItemGiver, :SoulEditor, :BasketTeleport, :FreezeEnemies, :BossTracker, :EndingTracker, :FangYuTracker].each do |mn|
   m = ModMenu.mod(mn)
   next unless m && m.respond_to?(:poll_key)
   m.singleton_class.class_eval do

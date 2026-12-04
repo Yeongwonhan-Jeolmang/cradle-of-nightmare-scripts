@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings and Fang Yu's questline.
 
-- **22 scripts**, each works **on its own** in any combination.
+- **23 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -67,7 +67,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | **F4** | Stealth Mode on/off | Freeze Enemies on/off |
 | **F7** | God Mode on/off | Ending Tracker |
 | **F8** | One-Hit Kill on/off | Fang Yu Tracker |
-| **F11** | Flower Basket Teleport | — |
+| **F11** | Flower Basket Teleport | Soul Editor |
 | **M** | Mod Menu | — |
 
 - A hotkey only works if its script is installed.
@@ -119,6 +119,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Auto-Lantern](Scripts/AutoLantern.rb) | In the 12 dark areas where the lantern works, fire-fearing enemies always flinch and can't start a fight. No lantern or D press needed. | Hide the flinch animation |
 | [Flower Basket Teleport](Scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. | — |
 | [Item Giver](Scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Story-critical and key items are excluded so they can't break the game. | — |
+| [Soul Editor](Scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 9,999,999. | — |
 
 ### Battle info
 
