@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings and Fang Yu's questline.
 
-- **23 scripts**, each works **on its own** in any combination.
+- **24 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -100,7 +100,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. | Block MP damage · Block TP damage · Survive trap & horror deaths (off by default; some story events kill you on purpose) · On/off banner |
+| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Blight bar never knocks you back. | Block MP damage · Block TP damage · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity) · On/off banner |
 | [One-Hit Kill](Scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
 | [Keep Souls](Scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
 | [Free Skills](Scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |
@@ -114,10 +114,10 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [Stealth Mode](Scripts/StealthMode.rb) · F4 | Enemies don't notice you (the game's own stealth, with no time limit). Tiles where the game always reveals you still do. | Game's sneaking state · Enemies can't bump into you · On/off banner |
+| [Stealth Mode](Scripts/StealthMode.rb) · F4 | Enemies don't notice you (the game's own stealth, with no time limit). Tiles where the game always reveals you still do. Blood puddles don't stagger you or break stealth. | Game's sneaking state · Enemies can't bump into you · Ignore blood puddles · On/off banner |
 | [Freeze Enemies](Scripts/FreezeEnemies.rb) · Shift+F4 | Enemies on the map stop moving entirely. Walking into one still starts the fight; cutscenes still move them. | — |
 | [Auto-Lantern](Scripts/AutoLantern.rb) | In the 12 dark areas where the lantern works, fire-fearing enemies always flinch and can't start a fight. No lantern or D press needed. | Hide the flinch animation |
-| [Flower Basket Teleport](Scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. | — |
+| [Flower Basket Teleport](Scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. Runs the game's own fast-travel steps, so music, weather, overlays and the sanity display reset just as they would via the world map. | — |
 | [Item Giver](Scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Story-critical and key items are excluded so they can't break the game. | — |
 | [Soul Editor](Scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 9,999,999. | — |
 
@@ -134,9 +134,15 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does |
 |---|---|
-| [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. Shift hides beaten bosses. |
+| [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shift hides beaten bosses. |
 | [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and battle count. |
-| [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. |
+| [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. Tells you where to find the Reading List she needs before her questline moves on. |
+
+### Bug fixes
+
+| Script | What it does |
+|---|---|
+| [Elevator Sound Fix](Scripts/ElevatorSoundFix.rb) | Fixes a bug in the game: two elevators (Basement Left Room going up, Specimen Tomb going down) never stop their rumbling sound, so it loops forever after the ride. Now it fades out when you arrive. No switch, since it only fixes a bug. |
 
 ### Mod Menu
 
@@ -183,9 +189,10 @@ module FreeCosts
 | Problem | Fix |
 |---|---|
 | A hotkey does nothing | Make sure the game window is focused and the script is installed. In the Mod Menu, check **F-key shortcuts** is ON. Screens don't open during cutscenes or conversations. |
-| Teleport buzzes and doesn't open | The game isn't allowing it right now: you're on the world map, in a cutscene, the game has the menu disabled, an invasion is in progress, or you're frozen in place. Or you haven't unlocked any flower baskets yet. |
+| Teleport buzzes and doesn't open | The game isn't allowing it right now: you're on the world map, in a cutscene, the game has the menu disabled, an invasion is in progress, you're frozen in place, or you're in a story sequence where the sanity display is hidden (dreams, endings, the final areas). Or you haven't unlocked any flower baskets yet. |
 | A mod seems stuck on or off | Check it in the Mod Menu, or delete `ModToggles.dat` to reset all settings. |
 | Error when the game starts | Check every script was pasted completely and that `ModMenu` is the last slot above **Main**. |
+| An elevator rumble keeps looping | A bug in the game; install `ElevatorSoundFix.rb`. If it's already looping (even in a save), walk into any area with its own ambient sound. |
 | Bars or labels overlap in a battle | In the Mod Menu, turn off **Keep clear of the boss bar** or **Show bars the game hides** under Enemy HP Display, and open an issue saying which fight it was. |
 
 ---

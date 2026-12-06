@@ -10,12 +10,19 @@
 #  already fast travel to. The Ashen Ballroom hub is included once you've
 #  unlocked at least one basket.
 #
+#  Travelling runs the game's own fast-travel steps, so everything is
+#  reset exactly as if you'd gone through the world map: music and
+#  ambient sound, weather, fog, screen overlays, the sanity display,
+#  your party and movement, and the destination's own arrival steps.
+#
 #  Like the world map, this only travels. It doesn't rest, heal, refill
 #  flasks, respawn enemies or set your respawn point: use the basket when
 #  you get there for that.
 #
 #  Won't open during cutscenes/events, messages, invasions, death scenes,
-#  while you're frozen in place, or when the game has the menu disabled.
+#  while you're frozen in place, when the game has the menu disabled, or
+#  in the story sequences where the game hides the sanity display
+#  (dreams, endings, the final areas), so it can't break you out of them.
 #
 #  Works on its own; it doesn't need the other scripts.
 #
@@ -36,13 +43,24 @@ module BasketTeleport
   #   56 【入侵进行中】(invasion in progress)   133 【死亡演出定身】(death scene)
   BLOCK_SWITCHES = [52, 56, 133]
 
-  # Common event the world map runs to reset the battle music after travel.
-  BATTLE_BGM_EVENT = 529
+  # The world map's arrival event, which tidies up when you get there.
+  ARRIVAL_EVENT = 1
+
+  # Commands from that event that only make sense on the world map itself
+  # (its music, cover picture, tint, icon, menu lock, player speed, the
+  # event that places you on it, and its fade-in), so they're skipped.
+  #   117 [612] = place the player on the world map
+  WORLD_ONLY_CODES = [241, 231, 223, 322, 214, 135, 205, 505, 222]
+  WORLD_ONLY_COMMON_EVENTS = [612]
+
+  # The sanity display switch. The game turns it off during dreams,
+  # endings and the final areas; Teleport stays closed while it's off.
+  SANITY_DISPLAY_SWITCH = 364
 
   # Nicer names for a few destinations (world map event ID => name).
   NAME_OVERRIDES = { 15 => "Catacombs Entrance" }
 
-  Destination = Struct.new(:name, :map_id, :x, :y, :direction, :basket)
+  Destination = Struct.new(:name, :map_id, :x, :y, :direction, :basket, :list)
 
   #--------------------------------------------------------------------------
   # * Unlocked destinations, using the world map's own page conditions
@@ -58,7 +76,7 @@ module BasketTeleport
       next unless move
       p = move.parameters
       name = NAME_OVERRIDES[id] || label(page) || map_name(p[1])
-      list << Destination.new(name, p[1], p[2], p[3], p[4], has_condition?(page))
+      list << Destination.new(name, p[1], p[2], p[3], p[4], has_condition?(page), page.list)
     end
     return [] unless list.any? { |d| d.basket }
     list.sort_by { |d| d.name.downcase }
@@ -113,6 +131,7 @@ module BasketTeleport
     return true if $game_map.interpreter.running? || $game_message.busy?
     return true if $game_system.menu_disabled
     return true if $game_player.vehicle            # on a boat/ship/airship
+    return true unless $game_switches[SANITY_DISPLAY_SWITCH]   # story sequence
     BLOCK_SWITCHES.any? { |id| $game_switches[id] }
   end
 
@@ -120,16 +139,26 @@ module BasketTeleport
   # * Travel
   #--------------------------------------------------------------------------
   def self.travel(dest)
-    reset_battle_bgm
-    $game_temp.fade_type = 0
-    $game_player.reserve_transfer(dest.map_id, dest.x, dest.y, dest.direction)
+    $game_map.interpreter.setup(travel_commands(dest), 0)
   end
 
-  def self.reset_battle_bgm
-    ce = $data_common_events[BATTLE_BGM_EVENT]
-    cmd = ce && ce.list.find { |c| c.code == 132 }
-    $game_system.battle_bgm = cmd.parameters[0] if cmd
-  rescue
+  # What the game itself runs when you fast travel: the world map's
+  # arrival clean-up, then the destination's own steps (common event 266,
+  # which fades the music, resets the sanity display, party and movement,
+  # and then the move itself).
+  def self.travel_commands(dest)
+    arrival_commands + dest.list.map { |c| c.dup }
+  end
+
+  def self.arrival_commands
+    @world ||= load_data(sprintf("Data/Map%03d.rvdata2", WORLD_MAP_ID))
+    ev = @world.events[ARRIVAL_EVENT]
+    return [] unless ev && ev.pages[0]
+    ev.pages[0].list.reject do |c|
+      c.code == 0 && c.indent == 0 ||
+        WORLD_ONLY_CODES.include?(c.code) ||
+        (c.code == 117 && WORLD_ONLY_COMMON_EVENTS.include?(c.parameters[0]))
+    end
   end
 
   #--------------------------------------------------------------------------
@@ -167,7 +196,8 @@ class Window_BasketList < Window_Command
   end
 
   def window_height
-    [fitting_height(@destinations.size), Graphics.height - 120].min
+    rows = (Graphics.height - 120 - standard_padding * 2) / line_height   # whole rows only
+    fitting_height([[@destinations.size, rows].min, 1].max)
   end
 
   def make_command_list
@@ -189,6 +219,8 @@ class Scene_BasketTeleport < Scene_MenuBase
   def start
     super
     @help_window = Window_Help.new(1)
+    @help_window.height = @help_window.fitting_height(1)   # the game enlarges it
+    @help_window.create_contents
     @help_window.viewport = @viewport
     @help_window.set_text("Travel to a flower basket (#{@destinations.size} unlocked)")
     @list_window = Window_BasketList.new(@destinations)

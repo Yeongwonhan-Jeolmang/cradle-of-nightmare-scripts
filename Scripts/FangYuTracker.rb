@@ -118,20 +118,48 @@ module FangYuTracker
   MERRY          = 352   # Merry, the Moonbathed One defeated
   DUSK_FANG      = 289   # she became Smoldering Petal (Dusk route)
   DUSK_FANG_DEAD = 287
+  READING_LIST   = 222   # item she needs before she'll move on
 
   GRAY = Color.new(170, 170, 170)
 
   # [progress value reached, short title]
   STEPS = [
     [1,  "Find her in the House of Affections"],
-    [2,  "Talk to her there"],
-    [3,  "Walk through the Corridor"],
-    [4,  "Red-Clad Giant (Premier's Chamber)"],
+    [2,  "Give her the Reading List (Learn, then Chat > Give Reading List)"],
+    [3,  "Walk through the Corridor (Execution Grounds)"],
+    [4,  "Beat the Red-Clad Giant, then return to the House of Affections"],
     [5,  "Offer gratitude at the Terrace / reach the Lunar Base"],
     [16, "Meet her in the Underground Eternal Night"],
   ]
 
   def self.sw(id);  $game_switches[id];       end
+
+  def self.has_reading_list?
+    $game_party.has_item?($data_items[READING_LIST])
+  end
+
+  # Chat only brings up the Reading List right after choosing "Learn"
+  # (the game checks the last menu choice you made with her).
+  HOW_TO_GIVE = "Talk to her and choose Learn, close the book shop, then talk to her " \
+                "again straight away and choose Chat; when she hangs her head, pick " \
+                "\"Give Reading List\". (Don't leave the room in between. Chat without " \
+                "Learn first is just small talk, and mixing flasks doesn't count.)"
+
+  def self.reading_list_hint
+    if has_reading_list?
+      "You have the Reading List. " + HOW_TO_GIVE
+    else
+      "First get the Reading List: search the little boy's corpse in the Mass Disposal Area, " \
+      "next to the Execution Grounds flower basket. Then: " + HOW_TO_GIVE
+    end
+  end
+
+  # A boss that moves her on once she has the Reading List.
+  def self.boss_beaten_name
+    return "Red-Clad Giant" if sw(RED_GIANT)
+    return "Shadow of the Stars' Mana" if sw(STARS_SHADOW)
+    nil
+  end
 
   def self.where_and_next(p)
     case
@@ -146,17 +174,30 @@ module FangYuTracker
        "the bottom > Hidden Stairwell > House of Affections. Finding her unlocks the Small " \
        "Stairwell flower basket. (Never finding her keeps the Dusk ending possible.)"]
     when p == 1
+      b = boss_beaten_name
+      extra = b ? " You've already beaten the #{b}, but it only counts after she has the " \
+                  "list: give it to her, then leave and re-enter the House of Affections." : ""
       ["House of Affections, Eerie Street (Small Stairwell basket).",
-       "Talk to her. She can mix Cordyceps Flasks and teach you things."]
-    when p == 2
-      ["House of Affections, Eerie Street (Small Stairwell basket).",
-       "Walk through the Corridor in Eerie Street (Execution Grounds basket) - a scene plays. " \
-       "Or go straight to the Premier's Chamber (next step)."]
-    when p == 3
-      ["She has left the house.",
-       "Premier's Chamber, Eerie Street (Execution Grounds basket): approach the small figure, " \
-       "choose \"Traverse the fear\" and defeat the Red-Clad Giant. " \
-       "(Beating Shadow of the Stars' Mana also works.)"]
+       reading_list_hint + extra]
+    when p == 2 || p == 3
+      b = boss_beaten_name
+      where = p == 2 ? "House of Affections, Eerie Street (Small Stairwell basket)." :
+                       "She has left the house."
+      if b
+        [where,
+         "You've already beaten the #{b}: just go back into the House of Affections " \
+         "(Small Stairwell basket) and it counts."]
+      elsif p == 2
+        [where,
+         "Walk through the Corridor (Execution Grounds basket) - a scene plays. Or go straight " \
+         "to the Premier's Chamber: approach the small figure, choose \"Traverse the fear\" " \
+         "and defeat the Red-Clad Giant."]
+      else
+        [where,
+         "Premier's Chamber, Eerie Street (Execution Grounds basket): approach the small figure, " \
+         "choose \"Traverse the fear\" and defeat the Red-Clad Giant. (Beating Shadow of the " \
+         "Stars' Mana also works; then go back into the House of Affections.)"]
+      end
     when p == 4
       ["Back in the House of Affections (Small Stairwell basket).",
        "Terrace of the Fallen Moon (Lunar Base basket): offer gratitude to the Moon, which " \

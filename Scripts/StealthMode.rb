@@ -17,7 +17,9 @@
 #
 #  Safety:
 #   - Nothing is changed while a cutscene or event is running.
-#   - If the game breaks your stealth (backstab, bloodstain, detection
+#   - Blood puddles on the floor don't stagger you or break your stealth
+#     (IGNORE_BLOOD below; can be switched off).
+#   - If the game breaks your stealth any other way (backstab, detection
 #     crystal...), it comes back on its own afterwards.
 #   - Some areas (Seaside Fortress, Sunken Layer, Main Hall) have tiles that
 #     reveal stealthed players and push you back. While you stand on those
@@ -54,11 +56,20 @@ module StealthMode
   # Map enemies can't start fights by walking into you.
   NO_ENEMY_BUMPS = true
 
+  # Blood puddles on the floor don't stagger you or break your stealth.
+  # false = the game's normal behaviour (stealth lost + a short stagger).
+  IGNORE_BLOOD = true
+
   # The game's stealth pieces.
   STEALTH_SWITCH = 376   # ●潜行 (sneaking)
   STEALTH_STATE  = 189   # ●潜行 state
   TIMER_EVENT    = 213   # ●潜行判定 - ends stealth after 60 steps
   BREAK_REGIONS  = [49]  # tiles where the game reveals stealthed players
+  BLOOD_EVENT    = 438   # |■|血迹破潜行 - blood puddle: stealth lost + stagger
+
+  def self.ignore_blood?
+    enabled? && StealthMode.opt(:IGNORE_BLOOD)
+  end
 
   #--------------------------------------------------------------------------
   # * On/off state (saved in ModToggles.dat)
@@ -180,6 +191,17 @@ class Game_Event < Game_Character
       return
     end
     stealthmode_check_event_trigger_touch(x, y)
+  end
+end
+
+#==============================================================================
+# ** Game_Interpreter - blood puddles do nothing while in Stealth Mode
+#==============================================================================
+class Game_Interpreter
+  alias stealthmode_command_117 command_117
+  def command_117
+    return if @params[0] == StealthMode::BLOOD_EVENT && StealthMode.ignore_blood?
+    stealthmode_command_117
   end
 end
 

@@ -138,6 +138,41 @@ module GodMode
   #   188 爆头死          headshot death
   DEATH_EVENTS = [6, 34, 70, 187, 188]
 
+  # Switches that set off death traps and are only cleared by dying:
+  #   118  electrocution in the Corridor (Research Lab)
+  #   129  various traps (Frozen Blood, Stagnant Street, Craggy Path...)
+  #   99   mimic chests / Mass Disposal Area
+  #   464  village trap
+  #   630  falling in the Dream of Eternal Descent
+  TRAP_SWITCHES = [118, 129, 99, 464, 630]
+
+  # Death-only trap switches that are set again every frame while you stand
+  # in the trap (e.g. the Corridor's electrified tiles), so clearing them
+  # afterwards isn't enough. With scripted deaths blocked, these simply
+  # never turn on, and you walk through unharmed.
+  #   118  【机关死通用】 mechanism death (electrocution)
+  NEVER_TRIGGER = [118]
+
+  # Build-up bars that stagger you when they fill (to 100):
+  #   31  【●骇死条】 Horror - freezes you, heartbeat, then the horror death.
+  #       Handled when scripted deaths are blocked.
+  #   30  【●中毒条】 Blight - knocks you back a step and applies Blight.
+  #       God Mode blocks the Blight state, so the game never drains the bar
+  #       and the knock-back would repeat; handled whenever God Mode is on.
+  # Instead of filling, the bar resets to 0 (as the game does afterwards).
+  HORROR_METER = 31
+  BLIGHT_METER = 30
+  METER_FULL   = 100
+
+  def self.meter_reset?(var_id, value)
+    return false unless value.is_a?(Integer) && value >= METER_FULL
+    case var_id
+    when HORROR_METER then block_death_event?(70)
+    when BLIGHT_METER then enabled? && $game_party && protects?($game_party.leader)
+    else false
+    end
+  end
+
   def self.protects?(battler)
     return false unless enabled? && battler && battler.actor?
     ACTOR_IDS.empty? || ACTOR_IDS.include?(battler.id)
@@ -212,6 +247,11 @@ module GodMode
     $game_switches[133] = false  # 【死亡演出定身】 (frozen for death scene)
     $game_variables[31] = 0      # 【●骇死条】 Horror meter
     $game_variables[32] = 0      # ●陷阱 死亡判定 trap death roll
+    # Trap triggers. Each of these starts autorun events that call the
+    # death event, and only the death sequence turns them back off (common
+    # event 14). Left on, the trap would restart every frame and freeze you.
+    TRAP_SWITCHES.each { |id| $game_switches[id] = false }
+    $game_variables[89] = 0 if $game_variables[89] < 3   # Mass Disposal Area chase (as death does)
     screen = $game_party.in_battle ? $game_troop.screen : $game_map.screen
     screen.start_fadein(30) if screen.brightness < 255
   end
@@ -335,6 +375,30 @@ class Game_Actor < Game_Battler
   def execute_floor_damage
     return if GodMode.protects?(self)
     godmode_execute_floor_damage
+  end
+end
+
+#==============================================================================
+# ** Game_Variables - Horror / Blight bars reset instead of filling
+#==============================================================================
+class Game_Variables
+  alias godmode_set_variable []=
+  def []=(variable_id, value)
+    value = 0 if GodMode.meter_reset?(variable_id, value)
+    godmode_set_variable(variable_id, value)
+  end
+end
+
+#==============================================================================
+# ** Game_Switches - death-only trap switches never turn on while protected
+#==============================================================================
+class Game_Switches
+  alias godmode_set_switch []=
+  def []=(switch_id, value)
+    if value && GodMode::NEVER_TRIGGER.include?(switch_id) && GodMode.block_death_event?(6)
+      value = false
+    end
+    godmode_set_switch(switch_id, value)
   end
 end
 

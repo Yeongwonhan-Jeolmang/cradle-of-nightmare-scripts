@@ -164,6 +164,7 @@ module ModMenu
            "Backstab on contact, sensors ignore you, Stealth icon.") { |v|
              m.remove_sneak if !v && m.enabled? && $game_party rescue nil },
       bool(m, :NO_ENEMY_BUMPS, "Enemies can't bump into you", "Map enemies can't start fights by touching you."),
+      bool(m, :IGNORE_BLOOD, "Ignore blood puddles", "Blood on the floor doesn't stagger you or break stealth."),
       bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
     switch_mod(l, :FreezeEnemies, "Freeze Enemies", "Enemies on the map stop moving entirely.")
     setting_mod(l, :AutoLantern, "Auto-Lantern", "Fire-fearing enemies always flinch in lantern areas.") do |m| [
