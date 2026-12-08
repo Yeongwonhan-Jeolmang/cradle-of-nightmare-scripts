@@ -9,10 +9,11 @@
 #      ("not installed") and can't be switched or saved.
 #    - Everything is remembered in ModToggles.dat (game folder), across
 #      saves.
-#    - "F-key shortcuts" turns the other mods' hotkeys on or off (F3 Item
-#      Giver, F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport,
-#      Shift+F3 Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending
-#      Tracker, Shift+F8 Fang Yu Tracker, Shift+F11 Soul Editor).
+#    - "Hotkeys" turns the other mods' hotkeys on or off (F3 Item Giver,
+#      F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport, Shift+F3
+#      Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending Tracker,
+#      Shift+F8 Fang Yu Tracker, Shift+F11 Soul Editor, J Questlines,
+#      I Collection, U Ally Finder, H Map Secrets).
 #
 #  CONTROLS
 #      Enter       switch the selected mod on/off (or open it, for tools)
@@ -229,7 +230,7 @@ module ModMenu
       bool(m, :SHOW_HITS_TAKEN, "Include hits you take", "Also list damage the party takes."),
       cycle(m, :LINES, "Hits shown", "How many recent hits to list.", { 4 => "4", 6 => "6", 8 => "8", 10 => "10" })] end
 
-    l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11 and Shift+F3/F4/F7/F8/F11).",
+    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11, Shift+F3/F4/F7/F8/F11, J I U H).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
 
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
@@ -274,6 +275,43 @@ module ModMenu
                      nil, nil, [], lambda { ModMenu.open_boss_tracker })
     else
       missing(l, "Boss Tracker", "BossTracker")
+    end
+
+    if mod(:QuestlineTracker) && defined?(Scene_QuestlineTracker)
+      q = mod(:QuestlineTracker)
+      l << Entry.new("Questline Tracker", "Where each side character is and what to do next.", nil, nil,
+                     [bool(q, :HIDE_DONE, "Hide finished", "Leave finished questlines out of the list.")].compact,
+                     lambda { SceneManager.goto(Scene_QuestlineTracker); true })
+    else
+      missing(l, "Questline Tracker", "QuestlineTracker")
+    end
+
+    if mod(:AllyFinder) && defined?(Scene_AllyFinder)
+      a = mod(:AllyFinder)
+      l << Entry.new("Ally Finder", "Boss fights with a summonable ally, and how to unlock each.", nil, nil,
+                     [bool(a, :HIDE_BEATEN, "Hide beaten bosses", "Leave fights you've already won out of the list.")].compact,
+                     lambda { SceneManager.goto(Scene_AllyFinder); true })
+    else
+      missing(l, "Ally Finder", "AllyFinder")
+    end
+
+    if mod(:CollectionTracker) && defined?(Scene_CollectionTracker)
+      c = mod(:CollectionTracker)
+      l << Entry.new("Collection Tracker", "Weapons, armor, spells and key items: have / missing / where.", nil, nil,
+                     [bool(c, :HIDE_OWNED, "Only missing", "Only list what you don't have yet.")].compact,
+                     lambda { SceneManager.goto(Scene_CollectionTracker); true })
+    else
+      missing(l, "Collection Tracker", "CollectionTracker")
+    end
+
+    if mod(:MapSecrets) && defined?(Scene_MapSecrets)
+      ms = mod(:MapSecrets)
+      l << Entry.new("Map Secrets", "Chests, items, hidden ways and people still waiting on this map.", nil, nil,
+                     [bool(ms, :SHOW_PEOPLE, "List people", "Also list people with something new to say."),
+                      bool(ms, :SHOW_MARKER, "Map arrow", "Enter marks the chosen spot with an arrow.")].compact,
+                     lambda { SceneManager.goto(Scene_MapSecrets); true })
+    else
+      missing(l, "Map Secrets", "MapSecrets")
     end
     l
   end

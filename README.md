@@ -1,8 +1,8 @@
 # cradle-of-nightmare-scripts
 
-Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings and Fang Yu's questline.
+Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings, questlines, collectibles, summonable allies and map secrets.
 
-- **24 scripts**, each works **on its own** in any combination.
+- **28 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -69,11 +69,15 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | **F8** | One-Hit Kill on/off | Fang Yu Tracker |
 | **F11** | Flower Basket Teleport | Soul Editor |
 | **M** | Mod Menu | — |
+| **J** | Questline Tracker | — |
+| **I** | Collection Tracker | — |
+| **U** | Ally Finder | — |
+| **H** | Map Secrets | — |
 
 - A hotkey only works if its script is installed.
 - God Mode, One-Hit Kill, Stealth Mode and Freeze Enemies show a short on/off banner.
 - Screens such as the Item Giver, Teleport and the trackers open on the map, but not during cutscenes or conversations.
-- The Mod Menu's **F-key shortcuts** setting turns all of these hotkeys off, if you'd rather use only the menu.
+- The Mod Menu's **Hotkeys** setting turns all of these hotkeys off, if you'd rather use only the menu.
 - The Mod Menu lists every mod even if you didn't install it. A mod whose script is missing shows greyed out as **not installed**. Selecting it does nothing, and the menu saves no settings for it.
 
 ---
@@ -137,6 +141,10 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shows the soul each boss drops; press Enter on a boss to see its other drops (reward and battle drops with chances). Shift hides beaten bosses. |
 | [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and battle count. |
 | [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. Tells you where to find the Reading List she needs before her questline moves on. |
+| [Questline Tracker](Scripts/QuestlineTracker.rb) · J | The side questlines (Charred Skeleton, Raggy Vagrant, Arboress Witch, the ratmen, Lonely Moongazer, Raven of the Blade, Union Gunblade, Song Ziniao, the white-haired boy, the blue-haired girl, the poet, Luo-Qian and Fang Yu): where each one is now, the next step, and a checklist. Also lists the other people you can meet and whether you've met them. |
+| [Collection Tracker](Scripts/CollectionTracker.rb) · I | Weapons, catalysts, armor sets, clothing, accessories, off-hand items, spells and key items: which ones you have, and where to get the rest. Left/Right changes tab. |
+| [Ally Finder](Scripts/AllyFinder.rb) · U | Every boss fight with a White Sign summon: the ally, whether you've unlocked them, and what's still needed if not. |
+| [Map Secrets](Scripts/MapSecrets.rb) · H | What's still waiting on the current map: unopened chests, items, bodies to search, hidden passages and people with something new to say, nearest first. Enter marks the spot with an arrow. |
 
 ### Bug fixes
 
@@ -188,7 +196,7 @@ module FreeCosts
 
 | Problem | Fix |
 |---|---|
-| A hotkey does nothing | Make sure the game window is focused and the script is installed. In the Mod Menu, check **F-key shortcuts** is ON. Screens don't open during cutscenes or conversations. |
+| A hotkey does nothing | Make sure the game window is focused and the script is installed. In the Mod Menu, check **Hotkeys** is ON. Screens don't open during cutscenes or conversations. |
 | Teleport buzzes and doesn't open | The game isn't allowing it right now: you're on the world map, in a cutscene, the game has the menu disabled, an invasion is in progress, you're frozen in place, or you're in a story sequence where the sanity display is hidden (dreams, endings, the final areas). Or you haven't unlocked any flower baskets yet. |
 | A mod seems stuck on or off | Check it in the Mod Menu, or delete `ModToggles.dat` to reset all settings. |
 | Error when the game starts | Check every script was pasted completely and that `ModMenu` is the last slot above **Main**. |
