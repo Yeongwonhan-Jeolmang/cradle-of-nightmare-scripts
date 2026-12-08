@@ -203,7 +203,10 @@ module ModMenu
     l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11 and Shift+F3/F4/F7/F8/F11).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
-      l << Entry.new("Item Giver", "Give yourself items.", nil, nil, [], lambda { ModMenu.open_item_giver })
+      ig = mod(:ItemGiver)
+      l << Entry.new("Item Giver", "Give yourself items.", nil, nil,
+                     [bool(ig, :ALLOW_BOSS_SOULS, "Boss souls", "Show the bosses' souls in their own tab.")].compact,
+                     lambda { ModMenu.open_item_giver })
     else
       missing(l, "Item Giver", "ItemGiver")
     end
@@ -357,7 +360,7 @@ class Window_ModMenu < Window_Command
     draw_text(rect, e.label)
     if e.action
       change_color(system_color)
-      draw_text(rect, "Open", 2)
+      draw_text(rect, e.options.empty? ? "Open" : "Open ›", 2)
       change_color(normal_color)
     else
       draw_state(rect, (e.get.call rescue false), :bool, nil, e.options.empty? ? "  " : " ›")
