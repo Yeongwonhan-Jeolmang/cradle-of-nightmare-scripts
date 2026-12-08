@@ -1,21 +1,30 @@
 #==============================================================================
-# ** Ending Tracker for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Shows which ending you can choose right now (Day, Dusk or Night) and what
-#  each one still needs, read straight from the switches and variables the
-#  game itself checks (common event 250 grants the routes).
+# ** Ending Tracker                            Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#    Day    needs: Fang Yu found, Miriam's Humanity, Primordial Humanity,
-#                  Primordial Abyss, the meridians destroyed, Soul Sludge 100+
-#    Dusk   needs: Fang Yu never found, 60+ battles won, Smoldering Petal |
-#                  Fang Yu defeated, Soul Sludge 200+
-#    Night  is the default: open whenever Dusk isn't.
-#    (Day and Dusk shut each other out: whichever is granted first stays.)
+#  WHAT IT DOES
+#    Shows which ending you can choose right now (Day, Dusk or Night) and
+#    what each one still needs, read straight from the switches and
+#    variables the game itself checks (common event 250 grants the
+#    routes).
 #
-#  Open with Shift+F7 on the map, or from the Mod Menu.
-#  Up/Down scroll,  Esc/Enter close.
+#      Day    Fang Yu found, Miriam's Humanity, Primordial Humanity,
+#             Primordial Abyss, the meridians destroyed, Soul Sludge 100+
+#      Dusk   Fang Yu never found, 60+ battles won, Smoldering Petal |
+#             Fang Yu defeated, Soul Sludge 200+
+#      Night  the default: open whenever Dusk isn't
 #
-#  Install: insert a new slot ABOVE "Main".
+#    Day and Dusk shut each other out: whichever is granted first stays.
+#
+#  CONTROLS
+#    Open with Shift+F7 on the map, or from the Mod Menu. Up/Down scroll,
+#    Esc/Enter close.
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 #==============================================================================
@@ -116,8 +125,15 @@ end
 # ** EndingTracker
 #==============================================================================
 module EndingTracker
-  # Hotkey: Shift + this key. 0x76 = F7 (plain F7 is God Mode). nil = none.
-  OPEN_KEY = 0x76
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  OPEN_KEY = 0x76  # opens with Shift + this key; 0x76 = F7, nil = no hotkey
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # The game's own records (from common event 250, which grants the routes)
   DAY_PERMIT, DUSK_PERMIT, NIGHT_PERMIT = 938, 939, 940

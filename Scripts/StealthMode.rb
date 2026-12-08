@@ -1,64 +1,62 @@
 #==============================================================================
-# ** Stealth Mode for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Press F4 anywhere to toggle. A banner shows "STEALTH MODE ENABLED /
-#  DISABLED" for a couple of seconds. The setting is remembered between
-#  sessions (saved to ModToggles.dat in the game folder).
+# ** Stealth Mode                              Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  While ON, this uses the game's own stealth, with no time limit and no
-#  skill needed:
-#   - Map enemies don't notice or chase you (you appear semi-transparent,
-#     exactly like the native Stealth skill).
-#   - Enemies can't start a fight by wandering into you.
-#   - You can still walk into an enemy on purpose: from behind it's the
-#     game's normal stealth backstab, from the front it's a normal fight.
-#   - Sensors / watchers that ignore stealthed players ignore you.
-#   - The game's 60-step stealth timer never runs out.
+#  WHAT IT DOES
+#    Uses the game's own stealth, with no time limit and no skill needed:
 #
-#  Safety:
-#   - Nothing is changed while a cutscene or event is running.
-#   - Blood puddles on the floor don't stagger you or break your stealth
-#     (IGNORE_BLOOD below; can be switched off).
-#   - If the game breaks your stealth any other way (backstab, detection
-#     crystal...), it comes back on its own afterwards.
-#   - Some areas (Seaside Fortress, Sunken Layer, Main Hall) have tiles that
-#     reveal stealthed players and push you back. While you stand on those
-#     tiles the sneak state is paused instead, so they never trigger, and it
-#     comes back when you step off. Enemies still ignore you there.
-#   - Story fights, bosses and scripted ambushes aren't affected.
+#    - Map enemies don't notice or chase you (you look semi-transparent,
+#      exactly like the native Stealth skill).
+#    - Enemies can't start a fight by wandering into you.
+#    - You can still walk into an enemy on purpose: from behind it's the
+#      game's normal stealth backstab, from the front it's a normal fight.
+#    - Sensors and watchers that ignore stealthed players ignore you.
+#    - The game's 60-step stealth timer never runs out.
+#    - Blood puddles don't stagger you or break your stealth
+#      (IGNORE_BLOOD).
 #
-#  Works on its own; it doesn't need the other scripts.
+#  SAFETY
+#    - Nothing changes while a cutscene or event is running.
+#    - If the game breaks your stealth any other way (backstab, detection
+#      crystal...), it comes back on its own afterwards.
+#    - Some areas (Seaside Fortress, Sunken Layer, Main Hall) have tiles
+#      that reveal stealthed players and push you back. While you stand on
+#      those tiles the sneak state is paused, so they never trigger;
+#      enemies still ignore you there.
+#    - Story fights, bosses and scripted ambushes aren't affected.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  CONTROLS
+#    Press F4 anywhere to switch it on or off. A banner shows STEALTH MODE
+#    ENABLED / DISABLED. The setting is remembered between sessions (in
+#    ModToggles.dat).
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module StealthMode
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change most of these in-game)
+  #============================================================================
+
+  TOGGLE_KEY     = 0x73   # on/off key (Windows key code); 0x73 = F4
+  START_ENABLED  = false  # on or off the very first time; later your choice is kept
+  SHOW_BANNER    = true   # show the on/off banner
+  NATIVE_SNEAK   = true   # also use the game's sneak state (backstab, sensors, icon)
+  NO_ENEMY_BUMPS = true   # map enemies can't start fights by walking into you
+  IGNORE_BLOOD   = true   # blood puddles don't stagger you or break stealth
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Key that toggles Stealth Mode (Windows virtual-key code). 0x73 = F4.
-  # F3 = Item Giver, F5/F6/F9 = game, F7 = God Mode, F8 = One-Hit Kill.
-  TOGGLE_KEY = 0x73
-
-  # On or off the very first time (after that, the last setting is kept).
-  START_ENABLED = false
-
-  # Show the on/off banner.
-  SHOW_BANNER = true
-
-  # Also keep the game's "sneaking" state on (backstab on contact, sensors
-  # ignore you, Stealth icon). false = enemies just ignore you.
-  NATIVE_SNEAK = true
-
-  # Map enemies can't start fights by walking into you.
-  NO_ENEMY_BUMPS = true
-
-  # Blood puddles on the floor don't stagger you or break your stealth.
-  # false = the game's normal behaviour (stealth lost + a short stagger).
-  IGNORE_BLOOD = true
 
   # The game's stealth pieces.
   STEALTH_SWITCH = 376   # ●潜行 (sneaking)

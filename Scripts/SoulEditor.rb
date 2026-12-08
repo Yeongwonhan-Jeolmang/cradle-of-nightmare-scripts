@@ -1,32 +1,40 @@
 #==============================================================================
-# ** Soul Editor for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Press Shift+F11 on the map to open a small menu where you can add,
-#  remove or set your souls by any amount you type in.
+# ** Soul Editor                               Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Controls:
-#    Menu ........ Add souls / Remove souls / Set souls to / Close
-#    Amount ...... type it with the number keys (top row or numpad),
-#                  Backspace deletes a digit, Delete clears it,
-#                  or ←→ to pick a digit and ↑↓ to change it.
-#                  Enter applies, Esc goes back.
+#  WHAT IT DOES
+#    Press Shift+F11 on the map to open a small menu where you can add,
+#    remove or set your souls by any amount you type in.
 #
-#  Souls are the game's money, so this changes the same number the shops,
-#  the soul-drop on death and the menu use. The game caps it at 9,999,999.
-#  Soul Sludge is a separate thing and isn't touched.
+#    Souls are the game's money, so this changes the same number the
+#    shops, the soul-drop on death and the menu use. The game caps it at
+#    9,999,999. Soul Sludge is a separate thing and isn't touched.
 #
-#  Only opens on the map when no event/cutscene or message is running.
-#  Works on its own; it doesn't need the Mod Menu or any other script.
+#  CONTROLS
+#      Menu     Add souls / Remove souls / Set souls to / Close
+#      Amount   type it with the number keys (top row or numpad),
+#               Backspace deletes a digit, Delete clears it,
+#               or ←→ to pick a digit and ↑↓ to change it.
+#               Enter applies, Esc goes back.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script),
-#  and above "Mod Menu" if you use it.
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Only opens on the map when no event,
+#    cutscene or message is running. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module SoulEditor
-  # Key that opens the menu, together with Shift (Windows virtual-key
-  # code). 0x7A = F11, so the shortcut is Shift+F11. Plain F11 is the
-  # Flower Basket Teleport.
-  OPEN_KEY = 0x7A
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  OPEN_KEY = 0x7A  # opens with Shift + this key; 0x7A = F11 (plain F11 is Teleport)
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # The game's own soul cap (9,999,999 in this game).
   def self.max_amount

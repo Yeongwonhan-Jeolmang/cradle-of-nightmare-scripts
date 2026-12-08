@@ -1,43 +1,48 @@
 #==============================================================================
-# ** Free Costs for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  - Shops: everything costs 0 souls. Selling still pays you.
-#  - Crafting (Normal/Special/Soul Upgrade, Resonant Shaping) and the
-#    shop-style "compose" menus: materials aren't needed or used up.
-#    The weapon/armor you're upgrading is still required and replaced,
-#    so upgrades don't duplicate gear (change below if you want).
-#  - Event soul costs: leveling up at flower baskets, NPC services, etc.
-#    don't take your souls.
+# ** Free Shops, Crafting & Soul Costs         Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Works on its own; it doesn't need the other scripts.
+#  WHAT IT DOES
+#    - Shops: everything costs 0 souls. Selling still pays you.
+#    - Crafting (Normal/Special/Soul Upgrade, Resonant Shaping) and the
+#      shop-style "compose" menus: materials aren't needed or used up. The
+#      weapon or armour you're upgrading is still required and replaced,
+#      so upgrades don't duplicate gear (see KEEP_BASE_EQUIPMENT_COST).
+#    - Event soul costs (levelling up at flower baskets, NPC services...)
+#      don't take your souls.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module FreeCosts
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED                  = true  # false = this script does nothing
+  FREE_SHOP_PRICES         = true  # shop purchases cost 0 souls
+  FREE_CRAFTING            = true  # crafting doesn't need or use up materials
+
+  # Crafting still needs and uses up the weapon/armour being upgraded; false =
+  # you keep the old one too (and can craft without owning it)
+  KEEP_BASE_EQUIPMENT_COST = true
+
+  # Events that take souls take nothing; you still need to HAVE enough souls
+  # where the game checks first (e.g. levelling up)
+  FREE_EVENT_SOUL_COSTS    = true
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this whole script off.
-  ENABLED = true
-
-  # Shop purchases cost 0 souls.
-  FREE_SHOP_PRICES = true
-
-  # Crafting / compose menus don't need or use up materials.
-  FREE_CRAFTING = true
-
-  # When crafting, still require and use up the weapon/armor being upgraded.
-  # false = you also keep the old one (and can craft without owning it).
-  KEEP_BASE_EQUIPMENT_COST = true
-
-  # Events that take souls (leveling up, NPC services, ...) take nothing.
-  # Note: you still need to HAVE enough souls where the game checks first,
-  # e.g. leveling up asks how many souls to spend and checks you have them.
-  FREE_EVENT_SOUL_COSTS = true
 
   # Switch that turns a shop into a "compose" (crafting) shop.
   COMPOSE_SWITCH = 11

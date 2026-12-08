@@ -1,36 +1,47 @@
 #==============================================================================
-# ** Auto-Lantern for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  In the game, equipping the Modified Lantern and pressing D in certain dark
-#  areas makes fire-fearing enemies (walking corpses, flame creatures) flinch
-#  for about 2.5 seconds: while they flinch they can't start a fight, so you
-#  can walk past them.
+# ** Auto-Lantern                              Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  With this script that effect is always on in those areas: no lantern
-#  needed, no D press, no time limit.
+#  WHAT IT DOES
+#    In the game, equipping the Modified Lantern and pressing D in certain
+#    dark areas makes fire-fearing enemies (walking corpses, flame
+#    creatures) flinch for about 2.5 seconds; while they flinch they can't
+#    start a fight, so you can walk past them.
 #
-#  Areas: Nightglow Mines, Hidden Passages, Circuit Breaker Room, Sewers,
-#  Sewer Flowerbed, Flowers Bloom Here, Cold Moonlit Path (every map that has
-#  the game's own lantern event). Everywhere else nothing changes.
+#    With this script that effect is always on in those areas: no lantern,
+#    no D press, no time limit. Everywhere else nothing changes.
 #
-#  Works on its own. Install: insert a new slot ABOVE "Main".
-#  Can be switched on/off from the Mod Menu if you install that too.
+#  AREAS
+#    Nightglow Mines, Hidden Passages, Circuit Breaker Room, Sewers, Sewer
+#    Flowerbed, Flowers Bloom Here, Cold Moonlit Path (every map that has
+#    the game's own lantern event).
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module AutoLantern
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED = true  # false = this script does nothing
+
+  # Hide the flinch animation the game plays on every scared enemy (they're
+  # still scared); false = show it like the real lantern
+  QUIET   = true
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # The game plays a little "flinch" animation on every scared enemy, over
-  # and over while the effect lasts. true = hide it (the enemies are still
-  # scared), false = show it like the real lantern does.
-  QUIET = true
 
   # Game switch the lantern turns on (【驱散怕火的家伙】 "drive away things
   # afraid of fire").

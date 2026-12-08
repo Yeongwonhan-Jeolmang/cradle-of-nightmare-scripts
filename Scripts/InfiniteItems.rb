@@ -1,39 +1,46 @@
 #==============================================================================
-# ** Infinite Items for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Using a consumable item (from the menu or in battle) no longer uses it up.
-#  This includes the Cordyceps flasks, since they're items too.
+# ** Infinite Items                            Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Optional: skills that use up items (ammo) don't use them up either.
+#  WHAT IT DOES
+#    Using a consumable item (from the menu or in battle) no longer uses
+#    it up. This includes the Cordyceps flasks, since they're items too.
 #
-#  Not affected: items taken by events (keys, quest hand-ins), crafting
-#  materials, selling.
+#    Optionally, skills that use up items (ammo) don't use them up either.
 #
-#  Works on its own; it doesn't need the other scripts.
+#  NOT AFFECTED
+#    Items taken by events (keys, quest hand-ins), crafting materials and
+#    selling.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module InfiniteItems
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED               = true  # false = this script does nothing
+  INFINITE_USABLE_ITEMS = true  # items used from the menu or in battle aren't used up
+
+  # Skills don't use up their ammo (bolts, arrows, bullets, knives, stones);
+  # you still need the required amount to use them
+  INFINITE_AMMO         = true
+
+  EXCLUDE_ITEM_IDS      = []    # item IDs that still get used up normally
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # Items used from the menu / battle Item command aren't used up.
-  INFINITE_USABLE_ITEMS = true
-
-  # Skills don't use up the items they need: bolts (99), arrows (100),
-  # bullets (101), throwing knives (102), slingshot stones (103), etc.
-  # You still need at least the required amount to use the skill.
-  INFINITE_AMMO = true
-
-  # Item IDs that should still get used up normally.
-  EXCLUDE_ITEM_IDS = []
 
   def self.keep?(item)
     InfiniteItems.opt(:ENABLED) && item.is_a?(RPG::Item) && !EXCLUDE_ITEM_IDS.include?(item.id)

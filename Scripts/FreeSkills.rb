@@ -1,34 +1,39 @@
 #==============================================================================
-# ** Free Skills for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Your skills, spells and abilities cost 0 MP and 0 TP. You can use them
-#  even with empty MP/TP, and the cost shows as nothing in menus.
+# ** Free Skills                               Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Only affects your party; enemies still pay their costs. Other costs
-#  (HP, souls, items, cooldowns) are unchanged.
+#  WHAT IT DOES
+#    Your skills, spells and abilities cost 0 MP and 0 TP. You can use
+#    them even with empty MP/TP, and the cost shows as nothing in menus.
 #
-#  Works on its own; it doesn't need the God Mode script.
+#    Only your party is affected; enemies still pay their costs. Other
+#    costs (HP, souls, items, cooldowns) are unchanged.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module FreeSkills
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED   = true  # false = this script does nothing
+  FREE_MP   = true  # skills cost no MP
+  FREE_TP   = true  # skills cost no TP
+  ACTOR_IDS = []    # who gets free skills; [] = whole party, 1 = Yue Qing
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # Which costs to remove.
-  FREE_MP = true
-  FREE_TP = true
-
-  # Actor IDs that get free skills. Empty [] = everyone in the party.
-  # 1 = Yue Qing (the protagonist).
-  ACTOR_IDS = []
 
   def self.applies?(actor)
     FreeSkills.opt(:ENABLED) && (ACTOR_IDS.empty? || ACTOR_IDS.include?(actor.id))

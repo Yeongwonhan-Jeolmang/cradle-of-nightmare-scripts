@@ -1,39 +1,53 @@
 #==============================================================================
-# ** Flower Basket Teleport for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Press F11 on the map to open a list of flower baskets you've unlocked and
-#  travel straight there, without walking to a basket first.
+# ** Flower Basket Teleport                    Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  The list comes from the game's own world map (map 23): a basket only
-#  shows up if the world map would show it for you right now, using the
-#  game's own unlock rules. So it never sends you anywhere you couldn't
-#  already fast travel to. The Ashen Ballroom hub is included once you've
-#  unlocked at least one basket.
+#  WHAT IT DOES
+#    Press F11 on the map to open a list of the flower baskets you've
+#    unlocked and travel straight there, without walking to a basket
+#    first.
 #
-#  Travelling runs the game's own fast-travel steps, so everything is
-#  reset exactly as if you'd gone through the world map: music and
-#  ambient sound, weather, fog, screen overlays, the sanity display,
-#  your party and movement, and the destination's own arrival steps.
+#    The list comes from the game's own world map: a basket only shows up
+#    if the world map would show it for you right now. So it never sends
+#    you anywhere you couldn't already fast travel to. The Ashen Ballroom
+#    hub is included once you've unlocked at least one basket.
 #
-#  Like the world map, this only travels. It doesn't rest, heal, refill
-#  flasks, respawn enemies or set your respawn point: use the basket when
-#  you get there for that.
+#    Travelling runs the game's own fast-travel steps, so everything
+#    resets exactly as if you'd gone through the world map: music and
+#    ambient sound, weather, fog, screen overlays, the sanity display,
+#    your party and movement, and the destination's own arrival steps.
 #
-#  Won't open during cutscenes/events, messages, invasions, death scenes,
-#  while you're frozen in place, when the game has the menu disabled, or
-#  in the story sequences where the game hides the sanity display
-#  (dreams, endings, the final areas), so it can't break you out of them.
+#  GOOD TO KNOW
+#    Like the world map, this only travels. It doesn't rest, heal, refill
+#    flasks, respawn enemies or set your respawn point: use the basket
+#    when you get there for that.
 #
-#  Works on its own; it doesn't need the other scripts.
+#    It won't open during cutscenes, events or messages, invasions, death
+#    scenes, while you're frozen in place, when the game has the menu
+#    disabled, or in the story sequences where the sanity display is
+#    hidden (dreams, endings, the final areas), so it can't break you out
+#    of them.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module BasketTeleport
-  # Key that opens the list (Windows virtual-key code). 0x7A = F11.
-  # F3 = Item Giver, F4 = Stealth, F5/F6/F9 = game, F7 = God Mode,
-  # F8 = One-Hit Kill. (F10 and F12 are reserved by Windows/RPG Maker.)
-  OPEN_KEY = 0x7A
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  OPEN_KEY       = 0x7A  # key that opens the list (Windows key code); 0x7A = F11
+
+  # Nicer names for a few destinations (world map event ID => name)
+  NAME_OVERRIDES = { 15 => "Catacombs Entrance" }
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # The game's world map, where fast travel destinations live.
   WORLD_MAP_ID = 23
@@ -56,9 +70,6 @@ module BasketTeleport
   # The sanity display switch. The game turns it off during dreams,
   # endings and the final areas; Teleport stays closed while it's off.
   SANITY_DISPLAY_SWITCH = 364
-
-  # Nicer names for a few destinations (world map event ID => name).
-  NAME_OVERRIDES = { 15 => "Catacombs Entrance" }
 
   Destination = Struct.new(:name, :map_id, :x, :y, :direction, :basket, :list)
 

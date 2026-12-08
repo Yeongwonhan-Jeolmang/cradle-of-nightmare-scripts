@@ -1,37 +1,50 @@
 #==============================================================================
-# ** Damage Log for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  A small panel in battle listing the last few hits on enemies:
+# ** Damage Log                                Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#     1,234  Heavy Slash → Corpse Collector      Blunt 115% WEAK
-#    ★2,468  Heavy Slash → Corpse Collector      Blunt 115% WEAK   (★ = critical)
-#       456  Attack → Mobile Execution Device    Severance 45% resist
-#        —   Fire Bolt → Moth                    MISS
+#  WHAT IT DOES
+#    A small panel in battle listing the last few hits on enemies:
 #
-#  - the damage done (CRIT marked),
-#  - the skill and the target,
-#  - the damage type, and how the enemy's weakness / resistance changed it,
-#    using the exact multiplier the game applied to that hit.
-#  (Flat physical/magic reduction is shown by the Enemy Weakness Display.)
+#       1,234  Heavy Slash → Corpse Collector      Blunt 115% WEAK
+#      ★2,468  Heavy Slash → Corpse Collector      Blunt 115% WEAK  (★ = crit)
+#         456  Attack → Mobile Execution Device    Severance 45% resist
+#          —   Fire Bolt → Moth                    MISS
 #
-#  Optional: also list hits you take (SHOW_HITS_TAKEN).
+#    Each line shows the damage done, the skill and the target, and the
+#    damage type with how the enemy's weakness or resistance changed it,
+#    using the exact multiplier the game applied to that hit. (Flat
+#    physical/magic reduction is shown by Enemy Weakness Display.)
 #
-#  Install: insert a new slot ABOVE "Main".
-#  Can be switched on/off from the Mod Menu if you install that too.
+#    Optionally it also lists hits you take (SHOW_HITS_TAKEN).
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module DamageLog
-  # Set to false to turn this script off.
-  ENABLED = true
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
 
-  # Also list hits the party takes.
-  SHOW_HITS_TAKEN = false
+  ENABLED         = true   # false = this script does nothing
+  SHOW_HITS_TAKEN = false  # also list hits the party takes
+  LINES           = 6      # how many hits to keep on screen
+  FONT_SIZE       = 14     # text size
+  WIDTH           = 380    # panel width in pixels
 
-  # How many hits to keep on screen.
-  LINES = 6
+  # Colours
+  WEAK_COLOR   = Color.new(255, 140, 120)
+  RESIST_COLOR = Color.new(150, 190, 255)
+  IMMUNE_COLOR = Color.new(190, 190, 190)
+  CRIT_COLOR   = Color.new(255, 214, 110)
+  TAKEN_COLOR  = Color.new(255, 170, 170)  # hits you take
 
-  FONT_SIZE = 14
-  WIDTH     = 380
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   ELEMENTS = {
      1 => "Physical",     2 => "Pure Magic",    3 => "Fire",
@@ -45,12 +58,7 @@ module DamageLog
     29 => "Whip",
   }
 
-  WEAK_COLOR   = Color.new(255, 140, 120)
-  RESIST_COLOR = Color.new(150, 190, 255)
-  IMMUNE_COLOR = Color.new(190, 190, 190)
-  CRIT_COLOR   = Color.new(255, 214, 110)
-  TAKEN_COLOR  = Color.new(255, 170, 170)
-
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end

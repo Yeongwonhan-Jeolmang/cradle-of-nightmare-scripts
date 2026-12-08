@@ -1,29 +1,44 @@
 #==============================================================================
-# ** Charge Warning for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  When an enemy winds up a heavy attack (its action gauge turns gold), a
-#  label pops up just above its gauge naming the windup and the attack it's
-#  charging, e.g.
+# ** Charge Warning                            Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#      Powerful Windup: Heavy Lunge
+#  WHAT IT DOES
+#    When an enemy winds up a heavy attack (its action gauge turns gold),
+#    a label pops up just above its gauge naming the windup and the attack
+#    it's charging, so you know when to guard, parry or dodge:
 #
-#  so you know when to guard, parry or dodge.
+#        Powerful Windup: Heavy Lunge
 #
-#  How it knows: enemies wind up with a skill that gives them a "windup"
-#  state; their next move is one of the attacks the game links to that
-#  state. If the enemy has more than one, they're all listed ("A / B").
-#  If the enemy is casting a spell (blue gauge), the spell is shown too.
+#    If the enemy is casting a spell (blue gauge), the spell is shown too.
 #
-#  Install: insert a new slot ABOVE "Main".
-#  Can be switched on/off from the Mod Menu if you install that too.
+#  HOW IT KNOWS
+#    Enemies wind up with a skill that gives them a "windup" state, and
+#    their next move is one of the attacks the game links to that state.
+#    If the enemy has more than one, they're all listed ("A / B").
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module ChargeWarning
-  # Set to false to turn this script off.
-  ENABLED = true
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
 
-  # Also show the spell an enemy is casting (blue gauge).
-  SHOW_CASTING = true
+  ENABLED      = true  # false = this script does nothing
+  SHOW_CASTING = true  # also show the spell an enemy is casting (blue gauge)
+  FONT_SIZE    = 15    # label text size
+
+  # Colours
+  WINDUP_COLOR = Color.new(255, 214, 110)  # heavy attack windups
+  CAST_COLOR   = Color.new(150, 200, 255)  # spells being cast
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # Windup states and their names in the English patch.
   WINDUPS = {
@@ -35,10 +50,7 @@ module ChargeWarning
     68 => "Great Restrain Windup",
   }
 
-  FONT_SIZE    = 15
-  WINDUP_COLOR = Color.new(255, 214, 110)
-  CAST_COLOR   = Color.new(150, 200, 255)
-
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end

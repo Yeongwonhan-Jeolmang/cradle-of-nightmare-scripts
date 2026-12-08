@@ -1,21 +1,28 @@
 #==============================================================================
-# ** Mod Menu for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Press M on the map to open one menu for every mod:
+# ** Mod Menu                                  Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#    Enter      switch the selected mod on/off (or open it, for tools)
-#    → / Shift  open that mod's options (mods marked "›")
-#    Esc        back / close
+#  WHAT IT DOES
+#    Press M on the map to open one menu for every mod.
 #
-#  - Every mod is listed; ones you haven't installed are greyed out
-#    ("not installed") and can't be switched or saved.
-#  - Everything is remembered in ModToggles.dat (game folder), across saves.
-#  - "F-key shortcuts" turns the hotkeys of the other mods on or off
-#    (F3 Item Giver, F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport,
-#    Shift+F3 Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending Tracker,
-#    Shift+F8 Fang Yu Tracker, Shift+F11 Soul Editor).
+#    - Every mod is listed; ones you haven't installed are greyed out
+#      ("not installed") and can't be switched or saved.
+#    - Everything is remembered in ModToggles.dat (game folder), across
+#      saves.
+#    - "F-key shortcuts" turns the other mods' hotkeys on or off (F3 Item
+#      Giver, F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport,
+#      Shift+F3 Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending
+#      Tracker, Shift+F8 Fang Yu Tracker, Shift+F11 Soul Editor).
 #
-#  Install: insert a new slot ABOVE "Main", BELOW all the other mods.
+#  CONTROLS
+#      Enter       switch the selected mod on/off (or open it, for tools)
+#      → / Shift   open that mod's options (mods marked "›")
+#      Esc         back / close
+#
+#  INSTALL
+#    Insert a new slot ABOVE "Main" and BELOW all the other mods (it must
+#    be the last mod in the list).
+#
 #==============================================================================
 
 #==============================================================================
@@ -78,9 +85,15 @@ end
 # ** ModMenu - what the menu lists
 #==============================================================================
 module ModMenu
-  # Key that opens the menu (Windows virtual-key code). 0x4D = M.
-  #   Other ideas: 0x09 Tab, 0xC0 the ` key.
-  OPEN_KEY = 0x4D
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  OPEN_KEY = 0x4D  # key that opens the menu (Windows key code); 0x4D = M
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # label, help, get, set, options, action, missing (file name when the
   # script isn't installed: the entry is then greyed out and does nothing)
@@ -156,9 +169,11 @@ module ModMenu
       bool(m, :BLOCK_SCRIPTED_DEATHS, "Survive trap & horror deaths",
            "Also block instant deaths from traps and the horror meter."),
       bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
+
     switch_mod(l, :OneHitKill, "One-Hit Kill", "Your attacks defeat enemies in one hit.") do |m| [
       bool(m, :ALWAYS_HIT, "Never miss", "Your attacks can't miss, be evaded or countered."),
       bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
+
     switch_mod(l, :StealthMode, "Stealth Mode", "Enemies don't notice you (the game's own stealth).") do |m| [
       bool(m, :NATIVE_SNEAK, "Game's sneaking state",
            "Backstab on contact, sensors ignore you, Stealth icon.") { |v|
@@ -166,42 +181,57 @@ module ModMenu
       bool(m, :NO_ENEMY_BUMPS, "Enemies can't bump into you", "Map enemies can't start fights by touching you."),
       bool(m, :IGNORE_BLOOD, "Ignore blood puddles", "Blood on the floor doesn't stagger you or break stealth."),
       bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
+
     switch_mod(l, :FreezeEnemies, "Freeze Enemies", "Enemies on the map stop moving entirely.")
+
     setting_mod(l, :AutoLantern, "Auto-Lantern", "Fire-fearing enemies always flinch in lantern areas.") do |m| [
       bool(m, :QUIET, "Hide flinch animation", "Don't loop the flinch animation on scared enemies.")] end
+
     setting_mod(l, :KeepSouls, "Keep Souls", "Don't drop souls when you die.")
+
     setting_mod(l, :FreeSkills, "Free Skills", "Skills and spells cost nothing.") do |m| [
       bool(m, :FREE_MP, "No MP cost", "Skills and spells cost no MP."),
       bool(m, :FREE_TP, "No TP cost", "Skills and spells cost no TP.")] end
+
     setting_mod(l, :FreeCosts, "Free Costs", "Shops, crafting and soul costs are free.") do |m| [
       bool(m, :FREE_SHOP_PRICES, "Free shops", "Everything in shops costs 0 souls."),
       bool(m, :FREE_CRAFTING, "Free crafting", "Crafting needs no materials or souls."),
       bool(m, :FREE_EVENT_SOUL_COSTS, "Free soul costs in events", "Doors, tolls and NPCs that take souls are free.")] end
+
     setting_mod(l, :InfiniteItems, "Infinite Items", "Items aren't used up.") do |m| [
       bool(m, :INFINITE_USABLE_ITEMS, "Usable items", "Using an item from the menu or in battle keeps it."),
       bool(m, :INFINITE_AMMO, "Ammo", "Skills that use ammo don't use it up.")] end
+
     setting_mod(l, :InfiniteFlasks, "Infinite Flasks", "Cordyceps flasks are never used up.")
+
     setting_mod(l, :SpellMemory, "Spell Memory", "Learned spells are usable without memorizing.") do |m| [
       bool(m, :ALL_SPELLS_IN_BATTLE, "All spells in battle", "Every learned spell shows up in battle."),
       bool(m, :UNLIMITED_SLOTS, "Unlimited memory slots", "Enough memory slots for every spell.")] end
+
     setting_mod(l, :NoSanityLoss, "No Sanity Loss", "Sanity doesn't drop (except where the story needs it).") do |m| [
       bool(m, :BLOCK_EVENT_LOSS, "From events & enemies", "Scares, traps and enemies don't lower sanity."),
       bool(m, :BLOCK_SPREAD_MADNESS_COST, "Spread Madness cost", "Spread Madness costs no sanity."),
       bool(m, :BLOCK_ITEM_COST, "Item costs", "Items that cost sanity don't.")] end
+
     setting_mod(l, :EnemyHPDisplay, "Enemy HP Display", "HP numbers on enemy bars and the boss bar.") do |m| [
       cycle(m, :FORMAT, "Enemy bar numbers", "How HP is written on the small bars.", FORMATS),
       bool(m, :SHOW_BOSS_NUMBERS, "Boss bar number", "Show HP on the big boss bar."),
       cycle(m, :BOSS_FORMAT, "Boss bar numbers", "How HP is written on the boss bar.", FORMATS),
       bool(m, :SHOW_HIDDEN_ENEMIES, "Show hidden bars", "Bars for statues and props the game hides."),
       bool(m, :LIFT_ABOVE_BOSS_BAR, "Keep clear of boss bar", "Move other bars above the boss bar in boss fights.")] end
+
     setting_mod(l, :EnemyWeakness, "Enemy Weakness Display", "Weaknesses and resistances while targeting.")
+
     setting_mod(l, :ChargeWarning, "Charge Warning", "Names the heavy attack an enemy is winding up.") do |m| [
       bool(m, :SHOW_CASTING, "Show spells being cast", "Also name the spell when the gauge is blue.")] end
+
     setting_mod(l, :DamageLog, "Damage Log", "Recent hits: damage, type, weakness or resistance.") do |m| [
       bool(m, :SHOW_HITS_TAKEN, "Include hits you take", "Also list damage the party takes."),
       cycle(m, :LINES, "Hits shown", "How many recent hits to list.", { 4 => "4", 6 => "6", 8 => "8", 10 => "10" })] end
+
     l << Entry.new("F-key shortcuts", "Keep the F-key hotkeys working (F3 F4 F7 F8 F11 and Shift+F3/F4/F7/F8/F11).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
+
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
       ig = mod(:ItemGiver)
       l << Entry.new("Item Giver", "Give yourself items.", nil, nil,
@@ -210,30 +240,35 @@ module ModMenu
     else
       missing(l, "Item Giver", "ItemGiver")
     end
+
     if mod(:SoulEditor) && defined?(Scene_SoulEditor)
       l << Entry.new("Soul Editor", "Add, remove or set your souls by any amount.",
                      nil, nil, [], lambda { SceneManager.goto(Scene_SoulEditor); true })
     else
       missing(l, "Soul Editor", "SoulEditor")
     end
+
     if mod(:BasketTeleport) && defined?(Scene_BasketTeleport)
       l << Entry.new("Flower Basket Teleport", "Travel to any flower basket you've unlocked.",
                      nil, nil, [], lambda { ModMenu.open_teleport })
     else
       missing(l, "Flower Basket Teleport", "BasketTeleport")
     end
+
     if mod(:EndingTracker) && defined?(Scene_EndingTracker)
       l << Entry.new("Ending Tracker", "Which ending you can get and what each still needs.",
                      nil, nil, [], lambda { SceneManager.goto(Scene_EndingTracker); true })
     else
       missing(l, "Ending Tracker", "EndingTracker")
     end
+
     if mod(:FangYuTracker) && defined?(Scene_FangYuTracker)
       l << Entry.new("Fang Yu Tracker", "Where Fang Yu is and the next step of her questline.",
                      nil, nil, [], lambda { SceneManager.goto(Scene_FangYuTracker); true })
     else
       missing(l, "Fang Yu Tracker", "FangYuTracker")
     end
+
     if mod(:BossTracker) && defined?(Scene_BossTracker)
       l << Entry.new("Boss Tracker", "Which bosses you've beaten and which are left.",
                      nil, nil, [], lambda { ModMenu.open_boss_tracker })

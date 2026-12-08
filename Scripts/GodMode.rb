@@ -1,26 +1,60 @@
 #==============================================================================
-# ** God Mode for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  - Protected actors never lose HP to enemies, poison/burn/bleed ticks,
-#    magic shield, "Change HP" events, drain, etc. Healing still works.
-#  - Enemy MP and TP damage/drain is blocked (your own skill costs still apply).
-#  - Debuffs (ATK down, DEF down...) never land.
-#  - Every state an enemy tries to put on you is blocked, plus a list of
-#    harmful states that can also come from events/build-up meters.
-#  - Protected actors can never be knocked out.
+# ** God Mode                                  Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Press F7 anywhere to turn it on/off. A banner shows "GOD MODE ENABLED /
-#  DISABLED" for a couple of seconds, then fades. The setting is remembered
-#  between sessions (saved to ModToggles.dat in the game folder).
-#  Turning it on also clears harmful states and debuffs you already have.
+#  WHAT IT DOES
+#    - Protected actors never lose HP to enemies, poison/burn/bleed ticks,
+#      magic shield, "Change HP" events, drain and so on. Healing still
+#      works.
+#    - Enemy MP and TP damage and drain is blocked (your own skill costs
+#      still apply).
+#    - Debuffs (ATK down, DEF down...) never land.
+#    - Every state an enemy tries to put on you is blocked, plus a list of
+#      harmful states that can also come from events or build-up meters.
+#    - The Blight bar never fills, so it can't knock you back.
+#    - Protected actors can never be knocked out.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script),
-#  so this loads after every other custom script.
+#  SCRIPTED DEATHS (off by default)
+#    BLOCK_SCRIPTED_DEATHS also stops deaths that don't go through HP:
+#    traps, headshots, mimic chests, electric shocks and the Horror meter.
+#    It also stops the max-Horror stagger and trap loops like the
+#    Corridor's electricity. Some story events kill you on purpose, so
+#    it's off unless you turn it on.
+#
+#  CONTROLS
+#    Press F7 anywhere to switch it on or off. A banner shows GOD MODE
+#    ENABLED / DISABLED for a couple of seconds. The setting is remembered
+#    between sessions (in ModToggles.dat). Turning it on also clears
+#    harmful states and debuffs you already have.
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module GodMode
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change most of these in-game)
+  #============================================================================
+
+  TOGGLE_KEY    = :F7   # on/off key (:F7 or :F8); F5, F6 and F9 belong to the game
+  START_ENABLED = true  # on or off the very first time; later your choice is kept
+  SHOW_BANNER   = true  # show the on/off banner
+  ACTOR_IDS     = []    # who's protected; [] = party; 1 Yue Qing, 2 Fang Yu, 7 Glimmer
+
+  # Protection
+  BLOCK_MP_DAMAGE       = true   # block enemy MP damage and drain
+  BLOCK_TP_DAMAGE       = true   # block enemy TP damage and drain
+  ALLOW_HP_COSTS        = true   # skills that cost HP still take it; false = free too
+  BLOCK_SCRIPTED_DEATHS = false  # survive traps, Horror, mimics, shocks too (see top)
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
@@ -32,28 +66,6 @@ module GodMode
   rescue
     false
   end
-
-  # Key that toggles God Mode. F5, F6 and F9 are already used by this game.
-  # Options: :F7, :F8 (other scripts may use the rest).
-  TOGGLE_KEY = :F7
-
-  # On or off the very first time (after that, the last setting is kept).
-  START_ENABLED = true
-
-  # Show the on/off banner.
-  SHOW_BANNER = true
-
-  # Actor IDs to protect. Empty [] = everyone in the party.
-  # 1 = Yue Qing (the protagonist), 2 = Fang Yu, 7 = Glimmer...
-  ACTOR_IDS = []
-
-  # Block enemy MP / TP damage and drain.
-  BLOCK_MP_DAMAGE = true
-  BLOCK_TP_DAMAGE = true
-
-  # true  = skills that cost HP still take their HP cost (fair).
-  # false = HP costs are free too.
-  ALLOW_HP_COSTS = true
 
   # Harmful states blocked no matter where they come from (enemy skills,
   # events, build-up meters, map traps). Enemy-inflicted states are blocked
@@ -125,10 +137,6 @@ module GodMode
     820, # Drowsy+
     854, # Ring corrosion
   ]
-
-  # Block scripted deaths outside of HP: traps, headshots, the Horror
-  # (骇死) meter filling up, mimic chests, electric shocks, etc.
-  BLOCK_SCRIPTED_DEATHS = false
 
   # Common events that kill the player in this game:
   #   6   ★死亡           the death/respawn sequence everything funnels into

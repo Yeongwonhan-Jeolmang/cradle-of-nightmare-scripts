@@ -1,33 +1,48 @@
 #==============================================================================
-# ** Enemy Weakness Display for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  While you pick a target in battle, a panel at the top of the screen shows
-#  what that enemy is weak to and what it resists, straight from the game's
-#  data (including any buffs or states it has right now):
+# ** Enemy Weakness Display                    Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#    Weak to     damage types it takes extra damage from
-#    Resists     damage types it takes reduced damage from
-#    Immune      damage types that do nothing
-#    Absorbs     damage types that heal it
-#    Damage      overall physical / magic damage it takes, if not 100%
-#    Status      statuses it's immune to / resists / is vulnerable to
+#  WHAT IT DOES
+#    While you pick a target in battle, a panel at the top of the screen
+#    shows what that enemy is weak to and what it resists, straight from
+#    the game's data (including any buffs or states it has right now):
 #
-#  Install: insert a new slot ABOVE "Main".
-#  Can be switched on/off from the Mod Menu if you install that too.
+#      Weak to   damage types it takes extra damage from
+#      Resists   damage types it takes reduced damage from
+#      Immune    damage types that do nothing
+#      Absorbs   damage types that heal it
+#      Damage    overall physical / magic damage it takes, if not 100%
+#      Status    statuses it's immune to / resists / is vulnerable to
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module EnemyWeakness
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED   = true  # false = this script does nothing
+  FONT_SIZE = 16    # text size in the panel
+
+  # Colours
+  WEAK_COLOR   = Color.new(255, 140, 120)
+  RESIST_COLOR = Color.new(150, 190, 255)
+  IMMUNE_COLOR = Color.new(200, 200, 200)
+  ABSORB_COLOR = Color.new(140, 230, 150)
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # Text size in the panel.
-  FONT_SIZE = 16
 
   # English names for the game's damage types (element IDs).
   ELEMENTS = {
@@ -57,11 +72,6 @@ module EnemyWeakness
     95 => "Hallucination",   36 => "Medicinal Blockage",
     88 => "Guard Break",    228 => "Execution",
   }
-
-  WEAK_COLOR   = Color.new(255, 140, 120)
-  RESIST_COLOR = Color.new(150, 190, 255)
-  IMMUNE_COLOR = Color.new(200, 200, 200)
-  ABSORB_COLOR = Color.new(140, 230, 150)
 
   def self.pct(rate)
     "#{(rate * 100).round}%"

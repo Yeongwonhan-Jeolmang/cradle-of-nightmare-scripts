@@ -1,29 +1,38 @@
 #==============================================================================
-# ** Infinite Cordyceps Flasks for Cradle of Nightmare (RPG Maker VX Ace)
-#------------------------------------------------------------------------------
-#  Drinking a Cordyceps flask (冬虫卵形瓶) no longer uses up a charge.
-#  Other items are used up as normal.
+# ** Infinite Cordyceps Flasks                 Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  The flasks are items 1 (red) and 2 (blue). The game refills them to your
-#  maximum when you rest or die, and that still works.
+#  WHAT IT DOES
+#    Drinking a Cordyceps flask (冬虫卵形瓶) no longer uses up a charge. Other
+#    items are used up as normal.
 #
-#  Works on its own; it doesn't need the other scripts.
+#    The game still refills the flasks to your maximum when you rest or
+#    die.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module InfiniteFlasks
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED        = true    # false = this script does nothing
+  FLASK_ITEM_IDS = [1, 2]  # 1 = red flask (HP), 2 = blue flask (MP)
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
 
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # 1 = red Cordyceps flask (HP), 2 = blue Cordyceps flask (MP).
-  FLASK_ITEM_IDS = [1, 2]
 end
 
 class Game_Party < Game_Unit

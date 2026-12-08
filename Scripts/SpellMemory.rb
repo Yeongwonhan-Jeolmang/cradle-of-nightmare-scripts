@@ -1,42 +1,47 @@
 #==============================================================================
-# ** Spell Memory for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  This game only lets you use spells in combat that you've memorized
-#  (Skill menu > "Memorize Spells"), and the number of memory slots is
-#  limited. This script removes that limit in two ways (use either or both):
+# ** Spell Memory                              Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  ALL_SPELLS_IN_BATTLE - every spell/skill you've learned shows up in
-#                         combat, memorized or not.
-#  UNLIMITED_SLOTS      - the Memorize Spells screen gets a slot for every
-#                         spell you've learned, so you can memorize them all.
-#                         Memorized spells still give their passive bonuses.
+#  WHAT IT DOES
+#    This game only lets you use spells in combat that you've memorized
+#    (Skill menu > "Memorize Spells"), and memory slots are limited. This
+#    script removes that limit in two ways (use either or both):
 #
-#  Not changed: spells that need a specific weapon type (mostly wands) still
-#  need it, and costs still apply (unless you use the Free Skills script).
+#    - ALL_SPELLS_IN_BATTLE: every spell or skill you've learned shows up
+#      in combat, memorized or not.
+#    - UNLIMITED_SLOTS: the Memorize Spells screen gets a slot for every
+#      spell you've learned, so you can memorize them all. Memorized
+#      spells still give their passive bonuses.
 #
-#  Works on its own; it doesn't need the other scripts.
+#  NOT CHANGED
+#    Spells that need a specific weapon type (mostly wands) still need it,
+#    and costs still apply (unless you use Free Skills).
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module SpellMemory
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED              = true  # false = this script does nothing
+  ALL_SPELLS_IN_BATTLE = true  # every learned spell is usable in combat
+  UNLIMITED_SLOTS      = true  # a memory slot for every learned spell
+  ACTOR_IDS            = []    # who it applies to; [] = everyone
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # Every learned spell/skill is usable in combat without memorizing it.
-  ALL_SPELLS_IN_BATTLE = true
-
-  # Enough memory slots for every learned spell.
-  UNLIMITED_SLOTS = true
-
-  # Actor IDs this applies to. Empty [] = everyone.
-  ACTOR_IDS = []
 
   def self.applies?(actor)
     SpellMemory.opt(:ENABLED) && (ACTOR_IDS.empty? || ACTOR_IDS.include?(actor.id))

@@ -1,14 +1,22 @@
 #==============================================================================
-# ** Fang Yu Tracker for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Shows where Fang Yu is right now and the next step of her questline,
-#  read from the game's own progress variable (【方禹进度】, variable 121)
-#  and the boss switches that move her along.
+# ** Fang Yu Tracker                           Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Open with Shift+F8 on the map, or from the Mod Menu.
-#  Up/Down scroll,  Esc/Enter close.
+#  WHAT IT DOES
+#    Shows where Fang Yu is right now and the next step of her questline,
+#    read from the game's own progress variable (【方禹进度】, variable 121) and
+#    the boss switches that move her along. It also tells you how to hand
+#    her the Reading List (Learn, then Chat) and where to find it.
 #
-#  Install: insert a new slot ABOVE "Main".
+#  CONTROLS
+#    Open with Shift+F8 on the map, or from the Mod Menu. Up/Down scroll,
+#    Esc/Enter close.
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 #==============================================================================
@@ -109,8 +117,16 @@ end
 # ** FangYuTracker
 #==============================================================================
 module FangYuTracker
-  # Hotkey: Shift + this key. 0x77 = F8 (plain F8 is One-Hit Kill). nil = none.
-  OPEN_KEY = 0x77
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  OPEN_KEY = 0x77                      # Shift + this key opens it; 0x77 = F8, nil = off
+  GRAY     = Color.new(170, 170, 170)  # colour for steps that no longer apply
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   PROGRESS       = 121   # 【方禹进度】 Fang Yu's questline progress
   RED_GIANT      = 350   # Red-Clad Giant defeated (Premier's Chamber)
@@ -119,8 +135,6 @@ module FangYuTracker
   DUSK_FANG      = 289   # she became Smoldering Petal (Dusk route)
   DUSK_FANG_DEAD = 287
   READING_LIST   = 222   # item she needs before she'll move on
-
-  GRAY = Color.new(170, 170, 170)
 
   # [progress value reached, short title]
   STEPS = [

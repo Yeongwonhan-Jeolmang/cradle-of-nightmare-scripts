@@ -1,66 +1,62 @@
 #==============================================================================
-# ** Enemy HP Display for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Shows enemy HP numbers in battle.
+# ** Enemy HP Display                          Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  - Regular enemies: the small HP bar under each enemy is made a little
-#    taller and the HP number is drawn INSIDE it. The text shrinks to fit the
-#    bar, and falls back to a shorter format if it still doesn't fit, so
-#    numbers never spill out and overlap on multi-part enemies.
-#  - Bosses: the small bar is not drawn (their state icons still are); the
-#    HP number is drawn on the big custom boss bar at the bottom instead.
-#  - Enemies the game hides the bar for (statues, lamps, special enemies)
-#    get a bar too, except scripted unkillable ones with 999,999+ HP.
+#  WHAT IT DOES
+#    Shows enemy HP numbers in battle.
 #
-#  Works on its own; it doesn't need the other scripts.
+#    - Regular enemies: the small HP bar under each enemy is made a little
+#      taller and the number is drawn INSIDE it. The text shrinks to fit,
+#      and falls back to a shorter format if needed, so numbers never
+#      spill out and overlap on multi-part enemies.
+#    - Bosses: the small bar isn't drawn (their state icons still are);
+#      the number goes on the big boss bar at the bottom instead.
+#    - Enemies the game hides the bar for (statues, lamps, special
+#      enemies) get one too, except scripted unkillable ones with 999,999+
+#      HP.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
-#  If you installed the old version, replace it with this one.
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. If you installed an older version,
+#    replace it with this one. Works on its own; the Mod Menu is optional.
+#
 #==============================================================================
 
 module EnemyHPDisplay
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED = true  # false = this script does nothing
+
+  # Small bar under regular enemies
+  # :current_max (1234/5000), :current (1234) or :percent (25%)
+  FORMAT              = :current_max
+
+  BAR_HEIGHT          = 12            # the game's own is 4, too thin for text
+  FONT_MAX            = 12            # largest font size tried
+  FONT_MIN            = 11            # smallest font size tried
+  SHOW_HIDDEN_ENEMIES = true          # bar for enemies the game hides it for...
+  HIDDEN_MAX_HP_LIMIT = 999999        # ...unless they have this much max HP
+  LIFT_ABOVE_BOSS_BAR = true          # boss fights: small bars go above the boss bar
+
+  # Big boss bar
+  SHOW_BOSS_NUMBERS = true          # draw the HP number on the boss bar
+  BOSS_FORMAT       = :current_max  # :current_max, :current or :percent
+  BOSS_FONT_SIZE    = 14            # number size
+
+  # Colours
+  COLOR      = Color.new(255, 255, 255)  # numbers in the small bars
+  BOSS_COLOR = Color.new(255, 255, 255)  # number on the boss bar
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # ---- Small bar under regular enemies --------------------------------------
-  # Format inside the small bar:
-  #   :current_max  ->  "1234/5000"
-  #   :current      ->  "1234"
-  #   :percent      ->  "25%"
-  # If the chosen format doesn't fit, it steps down to the next shorter one.
-  FORMAT = :current_max
-
-  # Height of the small bar (the game's own is 4, too thin for text).
-  BAR_HEIGHT = 12
-
-  # Largest and smallest font size tried inside the small bar.
-  FONT_MAX = 12
-  FONT_MIN = 11
-
-  COLOR = Color.new(255, 255, 255)
-
-  # Show the bar + number for enemies the game hides it for.
-  SHOW_HIDDEN_ENEMIES = true
-  # ...except enemies with at least this much max HP (scripted / unkillable).
-  HIDDEN_MAX_HP_LIMIT = 999999
-
-  # In boss fights the game puts the boss bar on the same line as the small
-  # bars. Lift the small bars (and the boss's state icons) above the boss bar
-  # and its name so nothing overlaps.
-  LIFT_ABOVE_BOSS_BAR = true
-
-  # ---- Big boss bar ----------------------------------------------------------
-  SHOW_BOSS_NUMBERS = true
-  # :current_max or :current or :percent
-  BOSS_FORMAT    = :current_max
-  BOSS_FONT_SIZE = 14
-  BOSS_COLOR     = Color.new(255, 255, 255)
 
   def self.text(hp, mhp, fmt)
     case fmt

@@ -1,45 +1,61 @@
 #==============================================================================
-# ** Boss Tracker for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  An in-game checklist of every boss: which ones you've beaten and which are
-#  left, grouped by the stages of the progression guide, with where to find
-#  each one (room, and the flower basket to start from).
+# ** Boss Tracker                              Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  It reads the game's own records (the "boss defeated" switches and the
-#  boss events' self-switches, including the state they end up in after the
-#  boss fades away), so bosses you beat before installing this are already
-#  ticked.
+#  WHAT IT DOES
+#    An in-game checklist of every boss: which ones you've beaten and
+#    which are left, grouped by the stages of the progression guide, with
+#    where to find each one (room, and the flower basket to start from).
+#    Each boss also shows the soul it drops, if it has one.
 #
-#  A few bosses respawn like normal enemies (Father of Absolution, most
-#  Mobile Execution Devices), and the game keeps no record of beating them.
-#  For those, this script remembers each win itself from now on (saved
-#  with your game). Wins from before you installed it can't be known.
+#  HOW IT KNOWS
+#    It reads the game's own records (the "boss defeated" switches and the
+#    boss events' self-switches, including the state they end up in after
+#    the boss fades away), so bosses you beat before installing this are
+#    already ticked.
 #
-#  Each boss also shows the soul it drops (if it has one). Press Enter on a
-#  boss to see everything else it drops: its reward when it fades away, and
-#  its battle drops with their chances.
+#    A few bosses respawn like normal enemies (Father of Absolution, most
+#    Mobile Execution Devices), and the game keeps no record of beating
+#    them. This script remembers those wins itself from now on (saved with
+#    your game). Wins from before you installed it can't be known.
 #
-#  Open it with Shift+F3 on the map, or from the Mod Menu.
-#  In the list:  Up/Down scroll,  Q/W page,  Enter = drops,
-#                Shift = hide/show beaten bosses,  Esc/X = close.
+#  CONTROLS
+#    Open it with Shift+F3 on the map, or from the Mod Menu.
 #
-#  Install: insert a new slot ABOVE "Main".
+#      Up/Down  scroll          Q/W    page
+#      Enter    see the boss's other drops (reward + battle drops)
+#      Shift    hide/show beaten bosses
+#      Esc/X    close
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module BossTracker
-  # Hotkey: Shift + this key (Windows virtual-key code). 0x72 = F3.
-  # (Plain F3 is the Item Giver.) Set to nil for no hotkey.
-  OPEN_KEY = 0x72
+  #============================================================================
+  # SETTINGS
+  #============================================================================
 
-  DONE_MARK = "●"
-  TODO_MARK = "○"
-  DONE_COLOR = Color.new(140, 220, 140)
-  SOUL_COLOR = Color.new(190, 165, 255)
+  OPEN_KEY = 0x72  # opens with Shift + this key; 0x72 = F3, nil = no hotkey
+
+  # Look
+  DONE_MARK  = "●"                       # beaten
+  TODO_MARK  = "○"                       # not beaten yet
+  DONE_COLOR = Color.new(140, 220, 140)  # beaten bosses
+  SOUL_COLOR = Color.new(190, 165, 255)  # soul names
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # [section, boss, room, nearest flower basket, records]
   # A record is [:sw, switch_id] or [:ss, map_id, event_id, "A".."D"];
   # a boss counts as beaten when any of its records is on.
   BOSSES = [
+    # Stage 1 ---------------------------------------------------------------
     ["Stage 1", "Stained Echo of the Void", "Ashen Ballroom", "Ashen Ballroom", [[:ss, 20, 1, "A"], [:ss, 20, 1, "B"], [:ss, 133, 1, "A"], [:ss, 133, 1, "B"]]],
     ["Stage 1", "Neck Lover", "Big Public Bathroom", "Tainted Street", [[:ss, 99, 21, "B"], [:ss, 99, 21, "C"]]],
     ["Stage 1", "Drowned Infant", "Room No. 1", "Tainted Street", [[:ss, 64, 23, "B"], [:ss, 64, 23, "C"]]],
@@ -51,11 +67,15 @@ module BossTracker
     ["Stage 1", "Unfaithful Hound", "Upper Hallway", "Tainted Street", [[:sw, 32]]],
     ["Stage 1", "Clone Number 17", "Cold Room B2", "Incubation Grounds", [[:ss, 247, 43, "B"], [:ss, 247, 43, "C"]]],
     ["Stage 1", "Union Marksman", "Run-Down Apartment", "Tainted Street", [[:ss, 9, 114, "B"], [:ss, 9, 114, "C"], [:ss, 107, 81, "B"], [:ss, 107, 81, "C"], [:ss, 212, 23, "B"], [:ss, 212, 23, "C"]]],
+
+    # Stage 2 ---------------------------------------------------------------
     ["Stage 2", "Bloodcursed One", "Grand Cemetery of Coffins", "Cemetery of Coffins", [[:ss, 34, 85, "B"], [:ss, 34, 85, "C"], [:ss, 303, 45, "B"], [:ss, 303, 45, "C"]]],
     ["Stage 2", "Obsessed Doctor", "Foot of the Mountain", "Village Outskirts", [[:ss, 89, 281, "B"], [:ss, 350, 93, "B"]]],
     ["Stage 2", "Descended Nightdew Angel", "Terrace of the Fallen Moon", "Lunar Base", [[:sw, 65]]],
     ["Stage 2", "Corpse Collector", "Antechamber of the Abyss", "Suburban Cemetery", [[:sw, 119]]],
     ["Stage 2", "Fog-Crazed Demon", "Shallow Pond", "Far Street", [[:sw, 91]]],
+
+    # Stage 3 ---------------------------------------------------------------
     ["Stage 3", "Father of Absolution", "Corridor", "Execution Grounds", [[:ss, 196, 30, "B"], [:ss, 199, 124, "B"]]],
     ["Stage 3", "Ranchmaster", "Dim-Light Pasture", "Research Lab", [[:sw, 201]]],
     ["Stage 3", "Screwhead", "Town Center", "Eerie Street", [[:ss, 313, 254, "B"], [:ss, 313, 254, "C"]]],
@@ -63,12 +83,16 @@ module BossTracker
     ["Stage 3", "Clone Number 11", "Interchange", "Research Lab", [[:ss, 53, 11, "B"], [:ss, 53, 11, "C"]]],
     ["Stage 3", "Red-Clad Giant", "Premier's Chamber", "Execution Grounds", [[:sw, 350]]],
     ["Stage 3", "False Dragon of the Depths", "Den of the Rats", "Riverside of the Lost", [[:sw, 341]]],
+
+    # Stage 4 ---------------------------------------------------------------
     ["Stage 4", "Young Sculptor", "Warehouse", "Nightglow Mines", [[:ss, 10, 21, "B"]]],
     ["Stage 4", "Nameless One of the Vessel", "Vessel of an Old God", "Lingering Phantoms", [[:ss, 266, 14, "B"], [:ss, 266, 14, "C"], [:ss, 376, 114, "B"], [:ss, 376, 114, "C"]]],
     ["Stage 4", "Sludgeface", "Sulfur Pool of Corpses", "Sulfur Pool of Corpses", [[:ss, 71, 4, "A"]]],
     ["Stage 4", "Expedition Team Member", "Delicate Arboress", "Deep Sea", [[:ss, 98, 169, "B"], [:ss, 98, 169, "C"], [:ss, 374, 21, "B"], [:ss, 374, 21, "C"]]],
     ["Stage 4", "The Great Alchemist", "Transit Corridor", "Old City's Park", [[:sw, 226]]],
     ["Stage 4", "Naive Tree of the Forest", "Garden of Wondrous Herbs", "Mountainside Village", [[:sw, 343]]],
+
+    # Stage 5 ---------------------------------------------------------------
     ["Stage 5", "Polluted Water Pupa", "Coastal Vista", "Seaside Fortress", [[:ss, 211, 294, "B"], [:ss, 211, 294, "D"]]],
     ["Stage 5", "Orchid Blood", "Swarm of Flies", "Painted World", [[:ss, 219, 92, "B"], [:ss, 219, 92, "C"]]],
     ["Stage 5", "Humanoid Collective", "Mainframe", "Research Lab", [[:sw, 342]]],
@@ -82,6 +106,8 @@ module BossTracker
     ["Stage 5", "Shadow of the Stars' Mana", "Terrace of the Fallen Moon", "Lunar Base", [[:sw, 66]]],
     ["Stage 5", "Neverending Warfare", "Dark Gate", "Research Lab", [[:ss, 225, 26, "B"], [:ss, 225, 26, "D"]]],
     ["Stage 5", "Peacock Mound", "Silent Graveyard", "Silent Graveyard", [[:sw, 203]]],
+
+    # Stage 6 ---------------------------------------------------------------
     ["Stage 6", "Incinerator of Flowers | The Red Crow", "New Tianyan Science Museum", "Vanished Ruins", [[:ss, 256, 68, "B"], [:ss, 256, 68, "C"]]],
     ["Stage 6", "Coffin of Bitter Resentment", "Hell of Black Moths", "Hell of Black Moths", [[:sw, 262]]],
     ["Stage 6", "Lunar Keystone MS07-1103", "Central Hall", "Lunar Base", [[:ss, 248, 26, "B"], [:ss, 248, 26, "C"]]],
@@ -96,11 +122,15 @@ module BossTracker
     ["Stage 6", "Narora | Merry, the Moonbathed One", "Control Room", "Sea of Stars", [[:sw, 352]]],
     ["Stage 6", "Phantom of the Great Ocean", "Silent Ground of Faint Light", "Lingering Phantoms", [[:sw, 228]]],
     ["Stage 6", "Corpse Collector of the Abyss", "Ancient Dark Gate Ruins", "The Abyss", [[:sw, 227]]],
+
+    # Stage 7 ---------------------------------------------------------------
     ["Stage 7", "Fortress Colossus", "Security Station", "Seaside Fortress", [[:sw, 264], [:ss, 339, 27, "A"], [:sw, 265], [:ss, 342, 2, "A"]]],
     ["Stage 7", "Devourer of Flowerbeds | Ave Maria", "Realm of Dark Thoughts", "Seaside Fortress", [[:ss, 364, 51, "B"], [:ss, 364, 51, "D"]]],
     ["Stage 7", "Sorceress of the Winter Sea | Qian", "Sunken Floor", "Seaside Fortress", [[:ss, 338, 54, "B"], [:ss, 338, 54, "C"]]],
     ["Stage 7", "Guardian of the Meridian", "Distant Device", "Gray Passage", [[:sw, 266], [:ss, 369, 28, "B"]]],
     ["Stage 7", "The Eternal Ermerlius", "Blood-Soaked Extrusion Furnace", "Seaside Fortress", [[:ss, 379, 1, "B"], [:ss, 379, 1, "D"]]],
+
+    # Finale ----------------------------------------------------------------
     ["Finale", "Union Gunblade | Ji-Chang", "Sunken Layer", "Further Down", [[:ss, 278, 184, "B"], [:ss, 278, 184, "C"]]],
     ["Finale", "Eternal Descender", "Dream of Eternal Descent", "Further Down", [[:ss, 371, 25, "B"], [:ss, 371, 25, "C"]]],
     ["Finale", "Huntress of Seeds | Cinnabar Red", "Ruins of The End", "Further Down", [[:ss, 276, 79, "B"], [:ss, 276, 79, "C"]]],
@@ -111,6 +141,8 @@ module BossTracker
     ["Finale", "The Champion", "Underground Eternal Night", "Last Lament", [[:sw, 357]]],
     ["Finale", "Narora | The White Crow", "Flowing Corpses", "Further Down", [[:sw, 356]]],
     ["Finale", "Beacon of The End", "Beneath the Spiral of The End", "Last Lament", [[:sw, 360]]],
+
+    # Optional --------------------------------------------------------------
     ["Optional", "Mobile Execution Device", "Roams several areas", "", [[:ss, 115, 28, "B"], [:ss, 211, 257, "B"], [:ss, 243, 37, "B"], [:ss, 313, 95, "B"], [:ss, 327, 19, "B"], [:ss, 327, 19, "D"]]],
     ["Optional", "Dream of Gluttony | Victorique", "Locked Room", "", [[:sw, 440]]],
     ["Optional", "■■■■ from August 31", "Your Past, Your Comfort", "", [[:sw, 205]]],
@@ -120,80 +152,80 @@ module BossTracker
   # 2 = weapon, 3 = armour. chance nil = always (its reward when it fades
   # away); a number N = battle drop with a 1-in-N chance.
   DROPS = {
-    "Stained Echo of the Void" => [[1, 32, 1, nil], [2, 247, 1, nil], [1, 8, 1, 1]],
-    "Neck Lover" => [[1, 32, 1, nil], [3, 32, 1, nil], [1, 5, 1, 1], [1, 75, 1, 1]],
-    "Drowned Infant" => [[1, 32, 1, nil], [3, 45, 1, nil], [1, 184, 1, nil], [1, 3, 1, 1]],
-    "Night Owl" => [[1, 32, 1, nil], [3, 63, 1, nil], [1, 6, 1, 1]],
-    "Wrapped Agony" => [[1, 32, 1, nil], [3, 157, 1, nil], [1, 6, 1, 1]],
-    "Centipedal Cyst" => [[1, 32, 1, nil], [1, 316, 1, nil], [1, 8, 1, 1], [1, 6, 1, 1]],
-    "Polluted Asteroid" => [[1, 312, 1, nil], [1, 7, 1, 1]],
-    "Suspicious Woman" => [[1, 32, 1, nil], [1, 339, 1, nil], [3, 56, 1, nil]],
-    "Unfaithful Hound" => [[1, 32, 1, nil], [1, 315, 1, nil], [1, 125, 1, 1], [1, 6, 1, 1]],
-    "Clone Number 17" => [[1, 32, 1, nil], [3, 339, 1, nil]],
-    "Union Marksman" => [[1, 32, 1, nil], [3, 52, 1, nil]],
-    "Bloodcursed One" => [[1, 32, 1, nil], [3, 42, 1, nil], [1, 3, 1, 1], [1, 125, 1, 1], [1, 8, 1, 1]],
-    "Obsessed Doctor" => [[1, 32, 1, nil], [3, 172, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
-    "Descended Nightdew Angel" => [[1, 32, 1, nil], [1, 321, 1, nil], [1, 125, 1, 1]],
-    "Corpse Collector" => [[1, 32, 1, nil], [1, 317, 1, nil], [1, 247, 1, nil]],
-    "Fog-Crazed Demon" => [[1, 32, 1, nil], [1, 314, 1, nil], [1, 125, 1, 1], [1, 8, 1, 1], [1, 7, 1, 1]],
-    "Father of Absolution" => [[1, 6, 1, 10], [1, 107, 1, 2]],
-    "Ranchmaster" => [[1, 32, 1, nil], [1, 327, 1, nil], [1, 6, 1, 1]],
-    "Screwhead" => [[1, 32, 1, nil], [2, 157, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
-    "Escapee" => [[1, 32, 1, nil], [3, 180, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
-    "Clone Number 11" => [[1, 32, 1, nil], [3, 171, 1, nil]],
-    "Red-Clad Giant" => [[1, 32, 1, nil], [1, 326, 1, nil], [1, 125, 1, 1], [1, 5, 1, 1]],
+    "Stained Echo of the Void"  => [[1, 32, 1, nil], [2, 247, 1, nil], [1, 8, 1, 1]],
+    "Neck Lover"                => [[1, 32, 1, nil], [3, 32, 1, nil], [1, 5, 1, 1], [1, 75, 1, 1]],
+    "Drowned Infant"            => [[1, 32, 1, nil], [3, 45, 1, nil], [1, 184, 1, nil], [1, 3, 1, 1]],
+    "Night Owl"                 => [[1, 32, 1, nil], [3, 63, 1, nil], [1, 6, 1, 1]],
+    "Wrapped Agony"             => [[1, 32, 1, nil], [3, 157, 1, nil], [1, 6, 1, 1]],
+    "Centipedal Cyst"           => [[1, 32, 1, nil], [1, 316, 1, nil], [1, 8, 1, 1], [1, 6, 1, 1]],
+    "Polluted Asteroid"         => [[1, 312, 1, nil], [1, 7, 1, 1]],
+    "Suspicious Woman"          => [[1, 32, 1, nil], [1, 339, 1, nil], [3, 56, 1, nil]],
+    "Unfaithful Hound"          => [[1, 32, 1, nil], [1, 315, 1, nil], [1, 125, 1, 1], [1, 6, 1, 1]],
+    "Clone Number 17"           => [[1, 32, 1, nil], [3, 339, 1, nil]],
+    "Union Marksman"            => [[1, 32, 1, nil], [3, 52, 1, nil]],
+    "Bloodcursed One"           => [[1, 32, 1, nil], [3, 42, 1, nil], [1, 3, 1, 1], [1, 125, 1, 1], [1, 8, 1, 1]],
+    "Obsessed Doctor"           => [[1, 32, 1, nil], [3, 172, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
+    "Descended Nightdew Angel"  => [[1, 32, 1, nil], [1, 321, 1, nil], [1, 125, 1, 1]],
+    "Corpse Collector"          => [[1, 32, 1, nil], [1, 317, 1, nil], [1, 247, 1, nil]],
+    "Fog-Crazed Demon"          => [[1, 32, 1, nil], [1, 314, 1, nil], [1, 125, 1, 1], [1, 8, 1, 1], [1, 7, 1, 1]],
+    "Father of Absolution"      => [[1, 6, 1, 10], [1, 107, 1, 2]],
+    "Ranchmaster"               => [[1, 32, 1, nil], [1, 327, 1, nil], [1, 6, 1, 1]],
+    "Screwhead"                 => [[1, 32, 1, nil], [2, 157, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
+    "Escapee"                   => [[1, 32, 1, nil], [3, 180, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
+    "Clone Number 11"           => [[1, 32, 1, nil], [3, 171, 1, nil]],
+    "Red-Clad Giant"            => [[1, 32, 1, nil], [1, 326, 1, nil], [1, 125, 1, 1], [1, 5, 1, 1]],
     "False Dragon of the Depths" => [[1, 32, 1, nil], [1, 322, 1, nil], [1, 7, 1, 1]],
-    "Young Sculptor" => [[1, 32, 1, nil], [3, 174, 1, nil], [1, 6, 1, 1], [1, 5, 1, 1]],
+    "Young Sculptor"            => [[1, 32, 1, nil], [3, 174, 1, nil], [1, 6, 1, 1], [1, 5, 1, 1]],
     "Nameless One of the Vessel" => [[1, 32, 1, nil], [1, 328, 1, nil], [1, 368, 1, nil], [1, 4, 1, 1]],
-    "Sludgeface" => [[1, 32, 1, nil], [3, 22, 1, nil], [1, 6, 1, 1], [1, 74, 1, 1]],
-    "Expedition Team Member" => [[1, 32, 1, nil], [3, 2, 1, nil], [1, 6, 1, 1]],
-    "The Great Alchemist" => [[1, 32, 1, nil], [1, 334, 1, nil], [1, 7, 1, 1], [1, 72, 1, 1], [1, 32, 1, 1]],
-    "Naive Tree of the Forest" => [[1, 32, 1, nil], [1, 318, 1, nil], [1, 6, 1, 1]],
-    "Polluted Water Pupa" => [[1, 32, 1, nil], [3, 384, 1, nil], [1, 21, 1, 5], [1, 6, 1, 1], [1, 18, 1, 1]],
-    "Orchid Blood" => [[1, 32, 1, nil], [3, 346, 1, nil]],
-    "Humanoid Collective" => [[1, 32, 1, nil], [1, 330, 1, nil]],
-    "Lovecalling Beast" => [[1, 32, 1, nil], [3, 391, 1, nil]],
+    "Sludgeface"                => [[1, 32, 1, nil], [3, 22, 1, nil], [1, 6, 1, 1], [1, 74, 1, 1]],
+    "Expedition Team Member"    => [[1, 32, 1, nil], [3, 2, 1, nil], [1, 6, 1, 1]],
+    "The Great Alchemist"       => [[1, 32, 1, nil], [1, 334, 1, nil], [1, 7, 1, 1], [1, 72, 1, 1], [1, 32, 1, 1]],
+    "Naive Tree of the Forest"  => [[1, 32, 1, nil], [1, 318, 1, nil], [1, 6, 1, 1]],
+    "Polluted Water Pupa"       => [[1, 32, 1, nil], [3, 384, 1, nil], [1, 21, 1, 5], [1, 6, 1, 1], [1, 18, 1, 1]],
+    "Orchid Blood"              => [[1, 32, 1, nil], [3, 346, 1, nil]],
+    "Humanoid Collective"       => [[1, 32, 1, nil], [1, 330, 1, nil]],
+    "Lovecalling Beast"         => [[1, 32, 1, nil], [3, 391, 1, nil]],
     "Electric Lily | Voltaic Security Officer" => [[1, 32, 1, nil], [3, 394, 1, nil], [1, 3, 1, 1]],
     "Great Disaster of the Sea" => [[1, 32, 1, nil], [1, 336, 1, nil], [1, 7, 1, 1]],
-    "Purity and Addiction" => [[1, 32, 1, nil], [3, 388, 1, nil], [1, 6, 1, 1]],
-    "Sway Misa" => [[1, 32, 1, nil], [3, 135, 1, nil], [1, 319, 1, nil], [1, 6, 1, 1], [1, 5, 1, 5], [1, 49, 1, 3]],
-    "Mistress of the Painting" => [[1, 32, 1, nil], [1, 333, 1, nil]],
-    "Sulfur King" => [[1, 32, 1, nil], [1, 331, 1, nil]],
+    "Purity and Addiction"      => [[1, 32, 1, nil], [3, 388, 1, nil], [1, 6, 1, 1]],
+    "Sway Misa"                 => [[1, 32, 1, nil], [3, 135, 1, nil], [1, 319, 1, nil], [1, 6, 1, 1], [1, 5, 1, 5], [1, 49, 1, 3]],
+    "Mistress of the Painting"  => [[1, 32, 1, nil], [1, 333, 1, nil]],
+    "Sulfur King"               => [[1, 32, 1, nil], [1, 331, 1, nil]],
     "Shadow of the Stars' Mana" => [[1, 32, 1, nil], [1, 332, 1, nil], [1, 7, 1, 1]],
-    "Neverending Warfare" => [[1, 32, 1, nil], [3, 393, 1, nil]],
-    "Peacock Mound" => [[1, 32, 1, nil], [1, 344, 1, nil]],
+    "Neverending Warfare"       => [[1, 32, 1, nil], [3, 393, 1, nil]],
+    "Peacock Mound"             => [[1, 32, 1, nil], [1, 344, 1, nil]],
     "Incinerator of Flowers | The Red Crow" => [[1, 32, 1, nil], [1, 44, 2, nil], [1, 43, 2, nil], [3, 350, 1, nil], [1, 6, 1, 1]],
     "Coffin of Bitter Resentment" => [[1, 32, 1, nil], [1, 303, 1, nil], [1, 7, 1, 1], [1, 308, 1, 1]],
-    "Lunar Keystone MS07-1103" => [[1, 32, 1, nil], [3, 67, 1, nil], [1, 6, 1, 1]],
+    "Lunar Keystone MS07-1103"  => [[1, 32, 1, nil], [3, 67, 1, nil], [1, 6, 1, 1]],
     "Champion's Faithful | The Black Crow" => [[1, 32, 1, nil], [3, 395, 1, nil], [1, 6, 1, 1]],
     "Dream of Filthy Cicadas | The Assassin" => [[1, 32, 1, nil], [1, 43, 1, nil]],
-    "Dead Man's Avarice" => [[1, 32, 1, nil], [3, 173, 1, nil], [1, 6, 1, 1]],
+    "Dead Man's Avarice"        => [[1, 32, 1, nil], [3, 173, 1, nil], [1, 6, 1, 1]],
     "Drowned in a Moonlit Dream" => [[1, 32, 1, nil], [2, 162, 1, nil], [1, 21, 1, 5], [1, 6, 1, 1], [1, 18, 1, 1]],
-    "Narora | Lord of Thorns" => [[1, 32, 1, nil], [1, 275, 1, nil], [1, 368, 1, nil], [1, 6, 1, 1]],
-    "Raven of the Blade" => [[1, 32, 1, nil], [1, 541, 1, nil], [3, 344, 1, nil], [1, 6, 1, 1], [1, 8, 1, 20]],
-    "Gunsmoke Swallowtail" => [[1, 32, 1, nil], [1, 338, 1, nil], [1, 7, 1, 1]],
+    "Narora | Lord of Thorns"   => [[1, 32, 1, nil], [1, 275, 1, nil], [1, 368, 1, nil], [1, 6, 1, 1]],
+    "Raven of the Blade"        => [[1, 32, 1, nil], [1, 541, 1, nil], [3, 344, 1, nil], [1, 6, 1, 1], [1, 8, 1, 20]],
+    "Gunsmoke Swallowtail"      => [[1, 32, 1, nil], [1, 338, 1, nil], [1, 7, 1, 1]],
     "Black Moth and Poison Wasp" => [[1, 32, 1, nil], [1, 346, 1, nil], [1, 347, 1, nil], [1, 7, 1, 1]],
     "Narora | Merry, the Moonbathed One" => [[1, 32, 1, nil], [1, 341, 1, nil], [1, 368, 1, nil], [1, 7, 1, 1], [1, 425, 1, 2]],
     "Phantom of the Great Ocean" => [[1, 32, 1, nil], [1, 342, 1, nil], [1, 7, 1, 1]],
     "Corpse Collector of the Abyss" => [[1, 32, 1, nil], [1, 335, 1, nil], [1, 320, 1, nil], [1, 476, 1, 1]],
-    "Fortress Colossus" => [[2, 443, 1, nil], [3, 374, 1, nil], [1, 7, 1, 15]],
+    "Fortress Colossus"         => [[2, 443, 1, nil], [3, 374, 1, nil], [1, 7, 1, 15]],
     "Devourer of Flowerbeds | Ave Maria" => [[1, 32, 1, nil], [3, 345, 1, nil], [1, 6, 1, 1]],
     "Sorceress of the Winter Sea | Qian" => [[1, 32, 1, nil], [3, 340, 1, nil], [1, 6, 1, 1]],
-    "Guardian of the Meridian" => [[1, 32, 1, nil], [1, 352, 1, nil], [1, 3, 1, 1]],
-    "The Eternal Ermerlius" => [[1, 32, 1, nil], [1, 85, 1, nil]],
+    "Guardian of the Meridian"  => [[1, 32, 1, nil], [1, 352, 1, nil], [1, 3, 1, 1]],
+    "The Eternal Ermerlius"     => [[1, 32, 1, nil], [1, 85, 1, nil]],
     "Union Gunblade | Ji-Chang" => [[1, 32, 1, nil], [1, 510, 1, nil], [1, 3, 1, 3]],
-    "Eternal Descender" => [[1, 32, 1, nil], [3, 386, 1, nil], [1, 3, 1, 3]],
+    "Eternal Descender"         => [[1, 32, 1, nil], [3, 386, 1, nil], [1, 3, 1, 3]],
     "Huntress of Seeds | Cinnabar Red" => [[1, 32, 1, nil], [3, 343, 1, nil], [1, 6, 1, 1]],
-    "Perfect Absorption" => [[1, 32, 1, nil], [3, 398, 1, nil]],
+    "Perfect Absorption"        => [[1, 32, 1, nil], [3, 398, 1, nil]],
     "Smoldering Petal | Fang Yu" => [[1, 32, 1, nil], [3, 338, 1, nil], [2, 456, 1, nil]],
-    "Fly Hospitaller" => [[1, 32, 1, nil], [3, 341, 1, nil], [1, 6, 1, 1]],
+    "Fly Hospitaller"           => [[1, 32, 1, nil], [3, 341, 1, nil], [1, 6, 1, 1]],
     "Dream of Nightly Butterflies | Dolores" => [[1, 32, 1, nil]],
-    "The Champion" => [[1, 32, 1, nil], [1, 343, 1, nil], [1, 368, 9, nil], [1, 7, 1, 1]],
-    "Narora | The White Crow" => [[1, 32, 1, nil], [1, 351, 1, nil], [1, 232, 1, nil], [1, 8, 1, 10]],
-    "Beacon of The End" => [],
-    "Mobile Execution Device" => [[1, 45, 3, nil], [3, 185, 1, nil], [1, 476, 1, 1], [1, 46, 1, 1]],
+    "The Champion"              => [[1, 32, 1, nil], [1, 343, 1, nil], [1, 368, 9, nil], [1, 7, 1, 1]],
+    "Narora | The White Crow"   => [[1, 32, 1, nil], [1, 351, 1, nil], [1, 232, 1, nil], [1, 8, 1, 10]],
+    "Beacon of The End"         => [],
+    "Mobile Execution Device"   => [[1, 45, 3, nil], [3, 185, 1, nil], [1, 476, 1, 1], [1, 46, 1, 1]],
     "Dream of Gluttony | Victorique" => [[1, 32, 1, nil], [3, 377, 1, nil]],
-    "■■■■ from August 31" => [[1, 32, 1, nil], [3, 130, 1, nil], [1, 6, 1, 1]],
+    "■■■■ from August 31"       => [[1, 32, 1, nil], [3, 130, 1, nil], [1, 6, 1, 1]],
   }
 
   def self.drop_object(d)

@@ -1,56 +1,61 @@
 #==============================================================================
-# ** Item Giver for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Press F3 on the map to open a menu where you can give yourself items,
-#  weapons and armor, sorted into categories, in any amount.
+# ** Item Giver                                Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Controls:
-#    Categories / list ... arrows to move, Enter/Z to pick, Esc/X to go back
-#    Amount .............. Left/Right ±1, Up/Down ±10, Q/W (page keys) ±100
+#  WHAT IT DOES
+#    Press F3 on the map to open a menu where you can give yourself items,
+#    weapons and armour, sorted into categories, in any amount.
 #
-#  Boss souls have their own "Boss Souls" tab (ALLOW_BOSS_SOULS below, on by
-#  default). They're key items, but nothing in the story checks for them:
-#  using one asks whether to absorb it (+ALOL and Soul Sludge, which counts
-#  towards the endings), and having one unlocks that boss's weapon recipes.
+#  CONTROLS
+#      Categories / list   arrows to move, Enter/Z to pick, Esc/X to go back
+#      Amount              Left/Right ±1, Up/Down ±10, Q/W (page keys) ±100
 #
-#  Blocked from the list (to avoid breaking the game):
-#   - Other key / "Special" items: keys, keycards, quest items, story
-#     items, memories, dolls, photos... (anything else the game files as a
-#     key item)
-#   - Unused / cut / test content: untranslated names, "(DNT)", "【X】",
-#     "【？】", "？？？", "▲占位" placeholders, "====" dividers, test gear
-#   - Two lore books that make story events appear while you carry them
-#     (Inspector's Log, Of Fire and Torture)
+#  BOSS SOULS
+#    Boss souls have their own "Boss Souls" tab (ALLOW_BOSS_SOULS, on by
+#    default). They're key items, but nothing in the story checks for
+#    them: using one asks whether to absorb it (+ALOL and Soul Sludge,
+#    which counts towards the endings), and having one unlocks that boss's
+#    weapon recipes.
 #
-#  Only opens on the map when no event/cutscene or message is running.
-#  Works on its own; it doesn't need the other scripts.
+#  HIDDEN (so nothing breaks)
+#    - Other key / "Special" items: keys, keycards, quest and story items,
+#      memories, dolls, photos... (anything else the game files as a key
+#      item)
+#    - Unused, cut or test content: untranslated names, "(DNT)", "【X】",
+#      "【？】", "？？？", "▲占位" placeholders, "====" dividers, test gear
+#    - Two lore books that make story events appear while you carry them
+#      (Inspector's Log, Of Fire and Torture)
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Only opens on the map when no event,
+#    cutscene or message is running. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module ItemGiver
-  # Key that opens the menu (Windows virtual-key code). 0x72 = F3.
-  # Taken: F4 Stealth, F5/F6/F9 game, F7 God Mode, F8 One-Hit Kill,
-  # F11 Basket Teleport. Free examples: 0xC0 = ` (backtick), 0x2D = Insert
-  OPEN_KEY = 0x72
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
 
-  # Show key items (quest items, keys, boss souls...). Risky: can skip or
-  # break story events. Leave false unless you know what you're doing.
-  ALLOW_KEY_ITEMS = false
+  OPEN_KEY         = 0x72   # key that opens the menu (Windows key code); 0x72 = F3
+  ALLOW_KEY_ITEMS  = false  # show key items too. Risky: can skip or break story events
+  ALLOW_BOSS_SOULS = true   # show the bosses' souls in their own tab (safe)
 
-  # Show the bosses' souls (in their own "Boss Souls" tab). Safe: nothing
-  # in the story checks for them. false = hide them like other key items.
-  ALLOW_BOSS_SOULS = true
+  # Extra IDs to hide
+  BLOCK_ITEM_IDS   = [161, 259]  # 161, 259 = lore books that trigger story events
+  BLOCK_WEAPON_IDS = []
+  BLOCK_ARMOR_IDS  = []
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   # Settings come from the Mod Menu when it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Extra IDs to hide.
-  BLOCK_ITEM_IDS   = [161, 259]  # lore books that trigger story events
-  BLOCK_WEAPON_IDS = []
-  BLOCK_ARMOR_IDS  = []
 
   # Ammo items (shown in their own tab).
   AMMO_IDS = [99, 100, 101, 102, 103]

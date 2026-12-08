@@ -1,49 +1,52 @@
 #==============================================================================
-# ** No Sanity Loss for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Stops Sanity (Mind, variable 23) from going down. Gaining Sanity still
-#  works (resting at baskets, victories, items...).
+# ** No Sanity Loss                            Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  The game lowers Sanity through its animated "Sanity" bar. This script
-#  skips the decrease (and the bar) for:
-#   - Horror areas: Dilapidated Foyer, Mass Disposal Area, Fallen Starscape
-#     and any other event that drains Sanity
-#   - The after-battle cost of using "Spread Madness"
-#   - Items that cost Sanity: Human Chunk (-50), Void Blossom (-20)
-#  Each can be switched off separately below.
+#  WHAT IT DOES
+#    Stops Sanity (Mind, variable 23) from going down. Gaining Sanity
+#    still works (resting at baskets, victories, items...). Each source
+#    can be switched off separately:
 #
-#  Checked against the whole game: nothing in the story or progression
-#  needs low Sanity. It only unlocks optional extras: some different
-#  dialogue (Dolores, the ducks, the poet, your reflection at home) and the
-#  "maddened NPC" versions of characters, which two achievements count.
-#  Turn ENABLED off (or the option for that source) if you want those.
+#    - Horror areas (Dilapidated Foyer, Mass Disposal Area, Fallen
+#      Starscape) and any other event that drains Sanity
+#    - the after-battle cost of using "Spread Madness"
+#    - items that cost Sanity: Human Chunk (-50), Void Blossom (-20)
 #
-#  Note: if your Sanity is already low, it stays where it is until you
-#  restore it normally (e.g. resting at a flower basket).
+#  GOOD TO KNOW
+#    Nothing in the story or progression needs low Sanity. It only unlocks
+#    optional extras: some different dialogue (Dolores, the ducks, the
+#    poet, your reflection at home) and the "maddened NPC" versions of
+#    characters, which two achievements count. Turn the script, or that
+#    source, off if you want those.
 #
-#  Works on its own; it doesn't need the other scripts.
+#    If your Sanity is already low, it stays there until you restore it
+#    normally (for example by resting at a flower basket).
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module NoSanityLoss
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED                   = true  # false = this script does nothing
+  BLOCK_EVENT_LOSS          = true  # horror areas and other events that drain Sanity
+  BLOCK_SPREAD_MADNESS_COST = true  # the after-battle cost of "Spread Madness"
+  BLOCK_ITEM_COST           = true  # items that cost Sanity (Human Chunk, Void Blossom)
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
-
-  # Set to false to turn this script off.
-  ENABLED = true
-
-  # Horror areas and any other event that drains Sanity.
-  BLOCK_EVENT_LOSS = true
-
-  # Sanity lost after battles for each use of "Spread Madness".
-  BLOCK_SPREAD_MADNESS_COST = true
-
-  # Items that cost Sanity when used (Human Chunk, Void Blossom).
-  BLOCK_ITEM_COST = true
 
   MIND_VARIABLE        = 23
   SPREAD_MADNESS_EVENT = 248         # ▲即时判定枝丫 (after-battle cost)

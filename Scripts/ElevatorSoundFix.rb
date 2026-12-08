@@ -1,35 +1,47 @@
 #==============================================================================
-# ** Elevator Sound Fix for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  Fixes a bug in the game itself: some elevators start their rumbling
-#  sound for the ride but never stop it, so it keeps looping forever after
-#  you get off, until you happen to enter an area with its own sound.
+# ** Elevator Sound Fix                        Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Affected rides (both land on maps that set no sound of their own):
-#    Basement Left Room  -> Up         -> Small Hideout
-#    Specimen Tomb       -> Go down    -> Transport Elevator Room
-#  ...and from there the rumble followed you into the Stagnant Street,
-#  the Phantom Corridor and the Basement Right Room.
+#  WHAT IT FIXES
+#    A bug in the game itself: some elevators start their rumbling sound
+#    for the ride but never stop it, so it keeps looping after you get off
+#    until you happen to enter an area with its own sound.
 #
-#  With this script, when one of the game's elevator rides ends on a map
-#  that doesn't set its own sound, the rumble fades out over 1 second,
-#  the same way the game's other elevators already do it. Nothing else
-#  is changed: rides that arrive in an area with its own sound already
-#  replace the rumble, and other sounds the game carries between rooms
-#  on purpose aren't touched.
+#      Basement Left Room  -> Up         -> Small Hideout
+#      Specimen Tomb       -> Go down    -> Transport Elevator Room
 #
-#  Works on its own; it doesn't need the Mod Menu or any other script.
-#  It has no on/off switch because it only fixes a bug.
+#    From there the rumble followed you into the Stagnant Street, the
+#    Phantom Corridor and the Basement Right Room.
 #
-#  Already stuck with the looping rumble (even in a save)? Walk into any
-#  area with its own ambient sound and it stops; this script prevents it
-#  from starting again.
+#    Now, when one of the game's elevator rides ends on a map that doesn't
+#    set its own sound, the rumble fades out over 1 second, the way the
+#    game's other elevators already do it. Rides that arrive in an area
+#    with its own sound, and sounds the game carries between rooms on
+#    purpose, are left alone. There's no on/off switch because it only
+#    fixes a bug.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script),
-#  and above "Mod Menu" if you use it.
+#  ALREADY STUCK WITH IT?
+#    Walk into any area with its own ambient sound and it stops (even in a
+#    save). This script stops it from starting again.
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module ElevatorSoundFix
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  FADE_MS = 1000  # how long the rumble takes to fade out (milliseconds)
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
   # The elevator doors that start the rumble and then move you
   # (map ID, event ID).
   ELEVATORS = [
@@ -42,9 +54,6 @@ module ElevatorSoundFix
 
   # The rumble those rides play.
   SOUND = "Quake"
-
-  # How long the rumble takes to fade out after you arrive (milliseconds).
-  FADE_MS = 1000
 
   def self.elevator?(map_id, event_id)
     ELEVATORS.include?([map_id, event_id])

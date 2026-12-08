@@ -1,27 +1,36 @@
 #==============================================================================
-# ** Keep Souls on Death for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  When you die, the game runs common event 256 (死亡-魂掉落), which takes
-#  25% of your souls. This script skips only that soul loss. Respawning,
-#  the death counter, and spending souls anywhere else work as normal.
+# ** Keep Souls on Death                       Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Works on its own; it doesn't need the God Mode script.
+#  WHAT IT DOES
+#    When you die, the game takes 25% of your souls (common event 256, 死亡-
+#    魂掉落). This script skips only that soul loss. Respawning, the death
+#    counter and spending souls anywhere else work as normal.
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module KeepSouls
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change these in-game)
+  #============================================================================
+
+  ENABLED         = true  # false = lose souls on death as normal
+  SOUL_DROP_EVENT = 256   # the common event that takes your souls
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
 
-  # Set to false to get the normal soul loss back.
-  ENABLED = true
-
-  # The common event that takes your souls on death.
-  SOUL_DROP_EVENT = 256
 end
 
 class Game_Interpreter

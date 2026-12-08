@@ -1,34 +1,43 @@
 #==============================================================================
-# ** Freeze Enemies for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  A toggle that makes enemies on the map stop moving entirely: no wandering,
-#  no chasing, no "spotted you" reactions. They stay where they are.
+# ** Freeze Enemies                            Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  - Only map events that can start a battle are frozen; NPCs, doors and
-#    everything else move normally.
-#  - Cutscenes still move them (scripted moves are left alone), so story
-#    events and death animations play out as usual.
-#  - Walking INTO a frozen enemy still starts the fight, so you can pick
-#    your battles.
-#  - Different from Stealth Mode: stealth stops enemies noticing you; this
-#    stops them moving at all.
+#  WHAT IT DOES
+#    Enemies on the map stop moving entirely: no wandering, no chasing, no
+#    "spotted you" reactions.
 #
-#  Toggle: press Shift+F4 anywhere (a banner shows FREEZE ENEMIES ON / OFF),
-#  or use the Mod Menu. The setting is remembered in ModToggles.dat.
+#    - Only map events that can start a battle are frozen; NPCs, doors and
+#      everything else move normally.
+#    - Cutscenes still move them, so story events and death animations
+#      play out as usual.
+#    - Walking INTO a frozen enemy still starts the fight, so you can pick
+#      your battles.
+#    - Different from Stealth Mode: stealth stops enemies noticing you;
+#      this stops them moving at all.
 #
-#  Install: insert a new slot ABOVE "Main".
+#  CONTROLS
+#    Press Shift+F4 anywhere (a banner shows FREEZE ENEMIES ON / OFF), or
+#    use the Mod Menu. The setting is remembered in ModToggles.dat.
+#
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module FreezeEnemies
-  # On when the game starts (if never toggled before).
-  START_ENABLED = false
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also switch it on and off)
+  #============================================================================
 
-  # Hotkey: Shift + this key (Windows virtual-key code). 0x73 = F4.
-  # (Plain F4 is Stealth Mode.) Set to nil for no hotkey.
-  TOGGLE_KEY = 0x73
+  START_ENABLED = false  # on when the game starts (if never switched before)
+  TOGGLE_KEY    = 0x73   # hotkey: Shift + this key; 0x73 = F4, nil = no hotkey
+  SHOW_BANNER   = true   # show the on/off banner
 
-  # Show the on/off banner.
-  SHOW_BANNER = true
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
 
   SAVE_FILE = "ModToggles.dat"
   SAVE_KEY  = :freeze_enemies

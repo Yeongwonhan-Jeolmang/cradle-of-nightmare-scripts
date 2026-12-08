@@ -1,24 +1,41 @@
 #==============================================================================
-# ** One-Hit Kill for Cradle of Nightmare (RPG Maker VX Ace / RGSS3)
-#------------------------------------------------------------------------------
-#  While ON, any attack, skill or item used by a party member that deals HP
-#  damage to an enemy does damage equal to that enemy's remaining HP, so it
-#  dies in one hit. Optionally these attacks also always hit (no misses,
-#  no evasion, no counters, no magic reflection).
-#  Healing, buffs and other non-damage skills are not affected.
+# ** One-Hit Kill                              Cradle of Nightmare mod (VX Ace)
+#==============================================================================
 #
-#  Press F8 anywhere to turn it on/off. A banner shows "ONE-HIT KILL
-#  ENABLED / DISABLED" for a couple of seconds, then fades. The setting is
-#  remembered between sessions (saved to ModToggles.dat in the game folder).
+#  WHAT IT DOES
+#    While it's on, any attack, skill or item a party member uses that
+#    deals HP damage to an enemy does damage equal to that enemy's
+#    remaining HP, so it dies in one hit. Optionally these attacks also
+#    always hit (no misses, evasion, counters or magic reflection).
+#    Healing, buffs and other non-damage skills aren't affected.
 #
-#  Works on its own; it doesn't need the other scripts.
+#  CONTROLS
+#    Press F8 anywhere to switch it on or off. A banner shows ONE-HIT KILL
+#    ENABLED / DISABLED for a couple of seconds. The setting is remembered
+#    between sessions (in ModToggles.dat in the game folder).
 #
-#  Install: insert a new slot directly ABOVE "Main" (the very last script).
+#  INSTALL
+#    Insert a new slot directly ABOVE "Main" (the very last script), and
+#    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
+#    optional.
+#
 #==============================================================================
 
 module OneHitKill
-  # Settings can be changed in-game from the Mod Menu (falls back to the
-  # values above when the menu isn't installed).
+  #============================================================================
+  # SETTINGS  (the Mod Menu can also change most of these in-game)
+  #============================================================================
+
+  TOGGLE_KEY    = :F8    # on/off key; F5, F6 and F9 belong to the game, F7 to God Mode
+  START_ENABLED = false  # on or off the very first time; later your choice is kept
+  ALWAYS_HIT    = true   # your attacks can't miss, be evaded, countered or reflected
+  SHOW_BANNER   = true   # show the on/off banner
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
     defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
   end
@@ -30,20 +47,6 @@ module OneHitKill
   rescue
     false
   end
-
-  # Key that toggles One-Hit Kill. F5, F6 and F9 are already used by this
-  # game, and God Mode uses F7.
-  TOGGLE_KEY = :F8
-
-  # On or off the very first time (after that, the last setting is kept).
-  START_ENABLED = false
-
-  # Your damaging attacks never miss and can't be evaded, countered or
-  # reflected while One-Hit Kill is on.
-  ALWAYS_HIT = true
-
-  # Show the on/off banner.
-  SHOW_BANNER = true
 
   #--------------------------------------------------------------------------
   # * On/off state (saved in ModToggles.dat)
