@@ -8,9 +8,14 @@
 #    Categories / list ... arrows to move, Enter/Z to pick, Esc/X to go back
 #    Amount .............. Left/Right ±1, Up/Down ±10, Q/W (page keys) ±100
 #
+#  Boss souls have their own "Boss Souls" tab (ALLOW_BOSS_SOULS below, on by
+#  default). They're key items, but nothing in the story checks for them:
+#  using one asks whether to absorb it (+ALOL and Soul Sludge, which counts
+#  towards the endings), and having one unlocks that boss's weapon recipes.
+#
 #  Blocked from the list (to avoid breaking the game):
-#   - Key / "Special" items: keys, keycards, quest items, story items,
-#     boss souls, memories, dolls, photos... (anything the game files as a
+#   - Other key / "Special" items: keys, keycards, quest items, story
+#     items, memories, dolls, photos... (anything else the game files as a
 #     key item)
 #   - Unused / cut / test content: untranslated names, "(DNT)", "【X】",
 #     "【？】", "？？？", "▲占位" placeholders, "====" dividers, test gear
@@ -33,6 +38,15 @@ module ItemGiver
   # break story events. Leave false unless you know what you're doing.
   ALLOW_KEY_ITEMS = false
 
+  # Show the bosses' souls (in their own "Boss Souls" tab). Safe: nothing
+  # in the story checks for them. false = hide them like other key items.
+  ALLOW_BOSS_SOULS = true
+
+  # Settings come from the Mod Menu when it's installed, else from above.
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
+
   # Extra IDs to hide.
   BLOCK_ITEM_IDS   = [161, 259]  # lore books that trigger story events
   BLOCK_WEAPON_IDS = []
@@ -47,6 +61,7 @@ module ItemGiver
   # Tabs: [label, symbol]
   CATEGORIES = [
     ["Items",       :items],
+    ["Boss Souls",  :souls],
     ["Ammo",        :ammo],
     ["Food",        :food],
     ["Books",       :books],
@@ -75,6 +90,7 @@ module ItemGiver
     case obj
     when RPG::Item
       return false if BLOCK_ITEM_IDS.include?(obj.id)
+      return !!opt(:ALLOW_BOSS_SOULS) if boss_soul?(obj)
       return false if obj.itype_id == 2 && !ALLOW_KEY_ITEMS
     when RPG::Weapon
       return false if BLOCK_WEAPON_IDS.include?(obj.id)
@@ -84,6 +100,16 @@ module ItemGiver
     true
   end
 
+  # A boss's soul: a key item named "... Soul" / "... Soul Remnant".
+  def self.boss_soul?(obj)
+    obj.is_a?(RPG::Item) && obj.itype_id == 2 && obj.name.to_s =~ /Soul/
+  end
+
+  # The tabs to show (the Boss Souls tab only when that setting is on).
+  def self.categories
+    CATEGORIES.reject { |_, sym| sym == :souls && !opt(:ALLOW_BOSS_SOULS) }
+  end
+
   def self.tagged?(obj, tag)
     obj.note.to_s.include?("<#{tag}>")
   end
@@ -91,7 +117,9 @@ module ItemGiver
   # All categories are sorted in one pass the first time the menu opens,
   # then reused.
   def self.list(category)
-    build_all unless @cache
+    souls = !!opt(:ALLOW_BOSS_SOULS)
+    build_all unless @cache && @cache_souls == souls   # rebuild if the setting changed
+    @cache_souls = souls
     @cache[category] || []
   end
 
@@ -115,6 +143,7 @@ module ItemGiver
   end
 
   def self.item_category(i)
+    return :souls     if boss_soul?(i)
     return :ammo      if AMMO_IDS.include?(i.id)
     return :food      if tagged?(i, "food")
     return :books     if tagged?(i, "book")
@@ -168,7 +197,7 @@ class Window_ItemGiverCategory < Window_Command
   def window_height; @win_height; end
 
   def make_command_list
-    ItemGiver::CATEGORIES.each { |label, sym| add_command(label, sym) }
+    ItemGiver.categories.each { |label, sym| add_command(label, sym) }
   end
 
   def update
@@ -344,6 +373,11 @@ class Scene_ItemGiver < Scene_MenuBase
     create_number_window
   end
 
+  # Trim a height so a list shows whole rows only (no half-cut last row).
+  def whole_rows(h)
+    ((h - 24) / 24) * 24 + 24
+  end
+
   def create_help_window
     @help_window = Window_Help.new
     @help_window.viewport = @viewport
@@ -353,7 +387,7 @@ class Scene_ItemGiver < Scene_MenuBase
   def create_category_window
     y = @help_window.height
     @category_window = Window_ItemGiverCategory.new(0, y, CATEGORY_WIDTH,
-                                                    Graphics.height - y)
+                                                    whole_rows(Graphics.height - y))
     @category_window.viewport = @viewport
     @category_window.set_handler(:ok,     method(:on_category_ok))
     @category_window.set_handler(:cancel, method(:return_scene))
@@ -363,7 +397,7 @@ class Scene_ItemGiver < Scene_MenuBase
     y = @help_window.height
     @list_window = Window_ItemGiverList.new(CATEGORY_WIDTH, y,
                                             Graphics.width - CATEGORY_WIDTH,
-                                            Graphics.height - y)
+                                            whole_rows(Graphics.height - y))
     @list_window.viewport = @viewport
     @list_window.help_window = @help_window
     @list_window.set_handler(:ok,     method(:on_item_ok))

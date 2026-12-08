@@ -15,9 +15,13 @@
 #  For those, this script remembers each win itself from now on (saved
 #  with your game). Wins from before you installed it can't be known.
 #
+#  Each boss also shows the soul it drops (if it has one). Press Enter on a
+#  boss to see everything else it drops: its reward when it fades away, and
+#  its battle drops with their chances.
+#
 #  Open it with Shift+F3 on the map, or from the Mod Menu.
-#  In the list:  Up/Down scroll,  Q/W page,  Shift = hide/show beaten bosses,
-#                Esc/X = close.
+#  In the list:  Up/Down scroll,  Q/W page,  Enter = drops,
+#                Shift = hide/show beaten bosses,  Esc/X = close.
 #
 #  Install: insert a new slot ABOVE "Main".
 #==============================================================================
@@ -30,6 +34,7 @@ module BossTracker
   DONE_MARK = "●"
   TODO_MARK = "○"
   DONE_COLOR = Color.new(140, 220, 140)
+  SOUL_COLOR = Color.new(190, 165, 255)
 
   # [section, boss, room, nearest flower basket, records]
   # A record is [:sw, switch_id] or [:ss, map_id, event_id, "A".."D"];
@@ -110,6 +115,109 @@ module BossTracker
     ["Optional", "Dream of Gluttony | Victorique", "Locked Room", "", [[:sw, 440]]],
     ["Optional", "■■■■ from August 31", "Your Past, Your Comfort", "", [[:sw, 205]]],
   ]
+
+  # What each boss drops: [kind, id, count, chance]. kind 1 = item,
+  # 2 = weapon, 3 = armour. chance nil = always (its reward when it fades
+  # away); a number N = battle drop with a 1-in-N chance.
+  DROPS = {
+    "Stained Echo of the Void" => [[1, 32, 1, nil], [2, 247, 1, nil], [1, 8, 1, 1]],
+    "Neck Lover" => [[1, 32, 1, nil], [3, 32, 1, nil], [1, 5, 1, 1], [1, 75, 1, 1]],
+    "Drowned Infant" => [[1, 32, 1, nil], [3, 45, 1, nil], [1, 184, 1, nil], [1, 3, 1, 1]],
+    "Night Owl" => [[1, 32, 1, nil], [3, 63, 1, nil], [1, 6, 1, 1]],
+    "Wrapped Agony" => [[1, 32, 1, nil], [3, 157, 1, nil], [1, 6, 1, 1]],
+    "Centipedal Cyst" => [[1, 32, 1, nil], [1, 316, 1, nil], [1, 8, 1, 1], [1, 6, 1, 1]],
+    "Polluted Asteroid" => [[1, 312, 1, nil], [1, 7, 1, 1]],
+    "Suspicious Woman" => [[1, 32, 1, nil], [1, 339, 1, nil], [3, 56, 1, nil]],
+    "Unfaithful Hound" => [[1, 32, 1, nil], [1, 315, 1, nil], [1, 125, 1, 1], [1, 6, 1, 1]],
+    "Clone Number 17" => [[1, 32, 1, nil], [3, 339, 1, nil]],
+    "Union Marksman" => [[1, 32, 1, nil], [3, 52, 1, nil]],
+    "Bloodcursed One" => [[1, 32, 1, nil], [3, 42, 1, nil], [1, 3, 1, 1], [1, 125, 1, 1], [1, 8, 1, 1]],
+    "Obsessed Doctor" => [[1, 32, 1, nil], [3, 172, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
+    "Descended Nightdew Angel" => [[1, 32, 1, nil], [1, 321, 1, nil], [1, 125, 1, 1]],
+    "Corpse Collector" => [[1, 32, 1, nil], [1, 317, 1, nil], [1, 247, 1, nil]],
+    "Fog-Crazed Demon" => [[1, 32, 1, nil], [1, 314, 1, nil], [1, 125, 1, 1], [1, 8, 1, 1], [1, 7, 1, 1]],
+    "Father of Absolution" => [[1, 6, 1, 10], [1, 107, 1, 2]],
+    "Ranchmaster" => [[1, 32, 1, nil], [1, 327, 1, nil], [1, 6, 1, 1]],
+    "Screwhead" => [[1, 32, 1, nil], [2, 157, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
+    "Escapee" => [[1, 32, 1, nil], [3, 180, 1, nil], [1, 6, 1, 1], [1, 20, 1, 1]],
+    "Clone Number 11" => [[1, 32, 1, nil], [3, 171, 1, nil]],
+    "Red-Clad Giant" => [[1, 32, 1, nil], [1, 326, 1, nil], [1, 125, 1, 1], [1, 5, 1, 1]],
+    "False Dragon of the Depths" => [[1, 32, 1, nil], [1, 322, 1, nil], [1, 7, 1, 1]],
+    "Young Sculptor" => [[1, 32, 1, nil], [3, 174, 1, nil], [1, 6, 1, 1], [1, 5, 1, 1]],
+    "Nameless One of the Vessel" => [[1, 32, 1, nil], [1, 328, 1, nil], [1, 368, 1, nil], [1, 4, 1, 1]],
+    "Sludgeface" => [[1, 32, 1, nil], [3, 22, 1, nil], [1, 6, 1, 1], [1, 74, 1, 1]],
+    "Expedition Team Member" => [[1, 32, 1, nil], [3, 2, 1, nil], [1, 6, 1, 1]],
+    "The Great Alchemist" => [[1, 32, 1, nil], [1, 334, 1, nil], [1, 7, 1, 1], [1, 72, 1, 1], [1, 32, 1, 1]],
+    "Naive Tree of the Forest" => [[1, 32, 1, nil], [1, 318, 1, nil], [1, 6, 1, 1]],
+    "Polluted Water Pupa" => [[1, 32, 1, nil], [3, 384, 1, nil], [1, 21, 1, 5], [1, 6, 1, 1], [1, 18, 1, 1]],
+    "Orchid Blood" => [[1, 32, 1, nil], [3, 346, 1, nil]],
+    "Humanoid Collective" => [[1, 32, 1, nil], [1, 330, 1, nil]],
+    "Lovecalling Beast" => [[1, 32, 1, nil], [3, 391, 1, nil]],
+    "Electric Lily | Voltaic Security Officer" => [[1, 32, 1, nil], [3, 394, 1, nil], [1, 3, 1, 1]],
+    "Great Disaster of the Sea" => [[1, 32, 1, nil], [1, 336, 1, nil], [1, 7, 1, 1]],
+    "Purity and Addiction" => [[1, 32, 1, nil], [3, 388, 1, nil], [1, 6, 1, 1]],
+    "Sway Misa" => [[1, 32, 1, nil], [3, 135, 1, nil], [1, 319, 1, nil], [1, 6, 1, 1], [1, 5, 1, 5], [1, 49, 1, 3]],
+    "Mistress of the Painting" => [[1, 32, 1, nil], [1, 333, 1, nil]],
+    "Sulfur King" => [[1, 32, 1, nil], [1, 331, 1, nil]],
+    "Shadow of the Stars' Mana" => [[1, 32, 1, nil], [1, 332, 1, nil], [1, 7, 1, 1]],
+    "Neverending Warfare" => [[1, 32, 1, nil], [3, 393, 1, nil]],
+    "Peacock Mound" => [[1, 32, 1, nil], [1, 344, 1, nil]],
+    "Incinerator of Flowers | The Red Crow" => [[1, 32, 1, nil], [1, 44, 2, nil], [1, 43, 2, nil], [3, 350, 1, nil], [1, 6, 1, 1]],
+    "Coffin of Bitter Resentment" => [[1, 32, 1, nil], [1, 303, 1, nil], [1, 7, 1, 1], [1, 308, 1, 1]],
+    "Lunar Keystone MS07-1103" => [[1, 32, 1, nil], [3, 67, 1, nil], [1, 6, 1, 1]],
+    "Champion's Faithful | The Black Crow" => [[1, 32, 1, nil], [3, 395, 1, nil], [1, 6, 1, 1]],
+    "Dream of Filthy Cicadas | The Assassin" => [[1, 32, 1, nil], [1, 43, 1, nil]],
+    "Dead Man's Avarice" => [[1, 32, 1, nil], [3, 173, 1, nil], [1, 6, 1, 1]],
+    "Drowned in a Moonlit Dream" => [[1, 32, 1, nil], [2, 162, 1, nil], [1, 21, 1, 5], [1, 6, 1, 1], [1, 18, 1, 1]],
+    "Narora | Lord of Thorns" => [[1, 32, 1, nil], [1, 275, 1, nil], [1, 368, 1, nil], [1, 6, 1, 1]],
+    "Raven of the Blade" => [[1, 32, 1, nil], [1, 541, 1, nil], [3, 344, 1, nil], [1, 6, 1, 1], [1, 8, 1, 20]],
+    "Gunsmoke Swallowtail" => [[1, 32, 1, nil], [1, 338, 1, nil], [1, 7, 1, 1]],
+    "Black Moth and Poison Wasp" => [[1, 32, 1, nil], [1, 346, 1, nil], [1, 347, 1, nil], [1, 7, 1, 1]],
+    "Narora | Merry, the Moonbathed One" => [[1, 32, 1, nil], [1, 341, 1, nil], [1, 368, 1, nil], [1, 7, 1, 1], [1, 425, 1, 2]],
+    "Phantom of the Great Ocean" => [[1, 32, 1, nil], [1, 342, 1, nil], [1, 7, 1, 1]],
+    "Corpse Collector of the Abyss" => [[1, 32, 1, nil], [1, 335, 1, nil], [1, 320, 1, nil], [1, 476, 1, 1]],
+    "Fortress Colossus" => [[2, 443, 1, nil], [3, 374, 1, nil], [1, 7, 1, 15]],
+    "Devourer of Flowerbeds | Ave Maria" => [[1, 32, 1, nil], [3, 345, 1, nil], [1, 6, 1, 1]],
+    "Sorceress of the Winter Sea | Qian" => [[1, 32, 1, nil], [3, 340, 1, nil], [1, 6, 1, 1]],
+    "Guardian of the Meridian" => [[1, 32, 1, nil], [1, 352, 1, nil], [1, 3, 1, 1]],
+    "The Eternal Ermerlius" => [[1, 32, 1, nil], [1, 85, 1, nil]],
+    "Union Gunblade | Ji-Chang" => [[1, 32, 1, nil], [1, 510, 1, nil], [1, 3, 1, 3]],
+    "Eternal Descender" => [[1, 32, 1, nil], [3, 386, 1, nil], [1, 3, 1, 3]],
+    "Huntress of Seeds | Cinnabar Red" => [[1, 32, 1, nil], [3, 343, 1, nil], [1, 6, 1, 1]],
+    "Perfect Absorption" => [[1, 32, 1, nil], [3, 398, 1, nil]],
+    "Smoldering Petal | Fang Yu" => [[1, 32, 1, nil], [3, 338, 1, nil], [2, 456, 1, nil]],
+    "Fly Hospitaller" => [[1, 32, 1, nil], [3, 341, 1, nil], [1, 6, 1, 1]],
+    "Dream of Nightly Butterflies | Dolores" => [[1, 32, 1, nil]],
+    "The Champion" => [[1, 32, 1, nil], [1, 343, 1, nil], [1, 368, 9, nil], [1, 7, 1, 1]],
+    "Narora | The White Crow" => [[1, 32, 1, nil], [1, 351, 1, nil], [1, 232, 1, nil], [1, 8, 1, 10]],
+    "Beacon of The End" => [],
+    "Mobile Execution Device" => [[1, 45, 3, nil], [3, 185, 1, nil], [1, 476, 1, 1], [1, 46, 1, 1]],
+    "Dream of Gluttony | Victorique" => [[1, 32, 1, nil], [3, 377, 1, nil]],
+    "■■■■ from August 31" => [[1, 32, 1, nil], [3, 130, 1, nil], [1, 6, 1, 1]],
+  }
+
+  def self.drop_object(d)
+    case d[0]
+    when 1 then $data_items[d[1]]
+    when 2 then $data_weapons[d[1]]
+    else        $data_armors[d[1]]
+    end
+  end
+
+  # A boss soul: a key item named "... Soul" / "... Soul Remnant" (the
+  # generic souls from normal fights are ordinary items, not counted here).
+  def self.soul?(d)
+    o = drop_object(d)
+    d[0] == 1 && o && o.itype_id == 2 && o.name =~ /Soul/
+  end
+
+  def self.souls(name)
+    (DROPS[name] || []).select { |d| soul?(d) }.map { |d| drop_object(d) }.compact
+  end
+
+  def self.other_drops(name)
+    (DROPS[name] || []).reject { |d| soul?(d) }.select { |d| drop_object(d) }
+  end
 
   def self.beaten?(records)
     records.any? do |r|
@@ -218,7 +326,7 @@ class Window_BossTrackerHeader < Window_Base
     change_color(normal_color, false)
     contents.font.size = 16
     draw_text(0, 0, contents.width, line_height,
-              hiding ? "Shift: show all" : "Shift: hide beaten", 2)
+              hiding ? "Enter: drops   Shift: show all" : "Enter: drops   Shift: hide beaten", 2)
     contents.font.size = Font.default_size
     change_color(normal_color)
   end
@@ -229,7 +337,8 @@ end
 #==============================================================================
 class Window_BossTrackerList < Window_Selectable
   def initialize(y)
-    super(0, y, Graphics.width, Graphics.height - y)
+    rows = (Graphics.height - y - 24) / 48                # whole two-line rows only
+    super(0, y, Graphics.width, rows * 48 + 24)
     @hide_done = false
     refresh
     select(0)
@@ -246,6 +355,15 @@ class Window_BossTrackerList < Window_Selectable
 
   def item_max
     @rows ? @rows.size : 0
+  end
+
+  def item_height
+    line_height * 2
+  end
+
+  def current_boss
+    row = @rows && @rows[index]
+    row && row[0] == :boss ? row[1] : nil
   end
 
   def make_rows
@@ -268,24 +386,36 @@ class Window_BossTrackerList < Window_Selectable
 
   def draw_item(index)
     row = @rows[index]
-    rect = item_rect_for_text(index)
+    rect = item_rect(index)
+    x = rect.x + 4
+    w = rect.width - 8
     contents.font.size = 18
     if row[0] == :head
+      y = rect.y + line_height / 2
       change_color(system_color)
-      draw_text(rect.x, rect.y, rect.width, line_height, row[1])
+      draw_text(x, y, w, line_height, row[1])
       change_color(normal_color, false)
-      draw_text(rect.x, rect.y, rect.width, line_height, "#{row[2]} / #{row[3]}", 2)
+      draw_text(x, y, w, line_height, "#{row[2]} / #{row[3]}", 2)
     else
       b = row[1]
+      y = rect.y
       done = BossTracker.beaten?(b[4])
       change_color(done ? BossTracker::DONE_COLOR : normal_color)
-      draw_text(rect.x + 8, rect.y, 24, line_height,
+      draw_text(x + 4, y, 24, line_height,
                 done ? BossTracker::DONE_MARK : BossTracker::TODO_MARK)
-      draw_text(rect.x + 32, rect.y, 268, line_height, b[1])
-      change_color(normal_color, false)
+      draw_text(x + 28, y, 300, line_height, b[1])
+      souls = BossTracker.souls(b[1])
+      unless souls.empty?
+        contents.font.size = 16
+        change_color(BossTracker::SOUL_COLOR)
+        draw_text(x + 330, y, w - 330, line_height, souls.map(&:name).join(" / "), 2)
+      end
       contents.font.size = 15
+      change_color(normal_color, false)
       where = b[3].empty? ? b[2] : "#{b[2]}  (#{b[3]})"
-      draw_text(rect.x + 300, rect.y, rect.width - 300, line_height, where, 2)
+      draw_text(x + 28, y + line_height - 2, w - 120, line_height, where)
+      n = BossTracker.other_drops(b[1]).size
+      draw_text(x, y + line_height - 2, w, line_height, "Enter: drops (#{n})", 2) if n > 0
     end
     change_color(normal_color)
     contents.font.size = Font.default_size
@@ -303,6 +433,59 @@ class Window_BossTrackerList < Window_Selectable
 end
 
 #==============================================================================
+# ** Window_BossDrops - what a boss drops besides its soul
+#==============================================================================
+class Window_BossDrops < Window_Base
+  WIDTH = 440
+
+  def initialize
+    super((Graphics.width - WIDTH) / 2, 60, WIDTH, fitting_height(4))
+    self.openness = 0
+    self.z = 200
+    self.back_opacity = 255
+  end
+
+  def show_boss(name)
+    list = BossTracker.other_drops(name)
+    souls = BossTracker.souls(name)
+    rows = 1 + (souls.empty? ? 0 : 1) + list.size + 1
+    self.height = fitting_height(rows)
+    self.y = [(Graphics.height - height) / 2, 0].max
+    create_contents
+    contents.font.size = 18
+    change_color(system_color)
+    draw_text(0, 0, contents_width, line_height, name)
+    y = line_height
+    unless souls.empty?
+      contents.font.size = 16
+      change_color(BossTracker::SOUL_COLOR)
+      draw_text(0, y, contents_width, line_height, "Soul: " + souls.map(&:name).join(" / "))
+      y += line_height
+    end
+    list.each do |d|
+      o = BossTracker.drop_object(d)
+      contents.font.size = 18
+      draw_icon(o.icon_index, 0, y)
+      change_color(normal_color)
+      draw_text(26, y, contents_width - 150, line_height, o.name)
+      contents.font.size = 15
+      change_color(normal_color, false)
+      info = if d[3].nil? then (d[2] > 1 ? "x#{d[2]}" : "reward")
+             elsif d[3] <= 1 then "battle drop"
+             else "battle drop, 1 in #{d[3]}"
+             end
+      draw_text(0, y, contents_width, line_height, info, 2)
+      y += line_height
+    end
+    contents.font.size = 15
+    change_color(normal_color, false)
+    draw_text(0, y, contents_width, line_height, "Enter / Esc: close", 1)
+    change_color(normal_color)
+    contents.font.size = Font.default_size
+  end
+end
+
+#==============================================================================
 # ** Scene_BossTracker
 #==============================================================================
 class Scene_BossTracker < Scene_MenuBase
@@ -313,11 +496,33 @@ class Scene_BossTracker < Scene_MenuBase
     @list.set_handler(:cancel, method(:return_scene))
     @list.set_handler(:ok,     method(:on_ok))
     @list.set_handler(:hide,   method(:refresh_header))
+    @drops = Window_BossDrops.new
+    @drops.viewport = @viewport
     refresh_header
   end
 
+  def update
+    super
+    if @drops.open? && @drops.openness == 255 && !@list.active
+      if Input.trigger?(:C) || Input.trigger?(:B)
+        Sound.play_cancel
+        @drops.close
+        @list.contents_opacity = 255
+        @list.activate
+      end
+    end
+  end
+
   def on_ok
-    @list.activate
+    boss = @list.current_boss
+    if boss && !BossTracker.other_drops(boss[1]).empty?
+      @drops.show_boss(boss[1])
+      @drops.open
+      @list.contents_opacity = 60       # dim the list behind it
+    else
+      Sound.play_buzzer
+      @list.activate
+    end
   end
 
   def refresh_header

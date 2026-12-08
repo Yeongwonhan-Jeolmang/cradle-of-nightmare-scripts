@@ -118,7 +118,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Freeze Enemies](Scripts/FreezeEnemies.rb) · Shift+F4 | Enemies on the map stop moving entirely. Walking into one still starts the fight; cutscenes still move them. | — |
 | [Auto-Lantern](Scripts/AutoLantern.rb) | In the 12 dark areas where the lantern works, fire-fearing enemies always flinch and can't start a fight. No lantern or D press needed. | Hide the flinch animation |
 | [Flower Basket Teleport](Scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. Runs the game's own fast-travel steps, so music, weather, overlays and the sanity display reset just as they would via the world map. | — |
-| [Item Giver](Scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Story-critical and key items are excluded so they can't break the game. | — |
+| [Item Giver](Scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Boss souls have their own tab (nothing in the story checks for them). Other story-critical and key items are excluded so they can't break the game. | Boss souls |
 | [Soul Editor](Scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 9,999,999. | — |
 
 ### Battle info
@@ -134,7 +134,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does |
 |---|---|
-| [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shift hides beaten bosses. |
+| [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shows the soul each boss drops; press Enter on a boss to see its other drops (reward and battle drops with chances). Shift hides beaten bosses. |
 | [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and battle count. |
 | [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. Tells you where to find the Reading List she needs before her questline moves on. |
 
