@@ -464,7 +464,7 @@ module QuestlineTracker
       if chalk && merry then "Nothing left."
       elsif chalk then "Summon her at Narora | Merry, the Moonbathed One (Control Room, Sea of Stars basket)."
       elsif scene then "That conversation in the Mainframe has ended without the chalk, so she can't be summoned this playthrough."
-      else "In the Mainframe (Research Lab), after the Humanoid Collective, talk to the woman by the body: choose \"Hang on!\", then \"Can I join you?\". Any other answer ends it for good."
+      else "In the Mainframe (Research Lab), after the Humanoid Collective, talk to the woman by the body: choose \"Hang on!\", then \"Can I join you?\". Answering \"...\" or choosing \"End\" before that ends it for good."
       end
     steps = [
       ["Ask to join her in the Mainframe (Resilient Wedge Chalk)", chalk],
@@ -662,7 +662,7 @@ module QuestlineTracker
 
   def self.poll_key
     down = ModTrackerUI.plain_press?(OPEN_KEY)
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
   def self.requested?;    @requested;         end

@@ -118,6 +118,20 @@ end
   check "Shift+#{key} does NOT open the #{mod}", !m.requested?
   m.clear_request
 end
+# A key pressed in another screen (menu, battle, another tool) is not saved up
+# and doesn't open its screen later when you're back on the map.
+[['ItemGiver', [0x72], :itemgiver_check_open], ['BossTracker', [0x10, 0x72], :bosstracker_check_open],
+ ['BasketTeleport', [0x7A], :baskettp_check_open], ['EndingTracker', [0x10, 0x76], :endingtracker_check_open],
+ ['FangYuTracker', [0x10, 0x77], :fangyutracker_check_open], ['SoulEditor', [0x10, 0x7A], :souleditor_check_open],
+ ['QuestlineTracker', [0x4A], :questlinetracker_check_open], ['CollectionTracker', [0x49], :collectiontracker_check_open],
+ ['AllyFinder', [0x55], :allyfinder_check_open], ['MapSecrets', [0x48], :mapsecrets_check_open],
+ ['ModMenu', [0x4D], :modmenu_check_open]].each do |mod, keys, meth|
+  next unless has(mod)
+  Object.const_get(mod).clear_request   # an earlier check's press on the map may still be waiting
+  SceneManager.instance_variable_set(:@scene, Scene_Menu.allocate)
+  press_here(*keys)
+  check "#{mod}: a press outside the map doesn't open it later", opened_by(meth) == Scene_Map
+end
 if menu
   ModMenu.hotkeys = false
   if has('QuestlineTracker')

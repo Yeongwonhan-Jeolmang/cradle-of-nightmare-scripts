@@ -303,7 +303,7 @@ module BossTracker
     down = (GetAsyncKeyState.call(OPEN_KEY) & 0x8000) != 0 &&
            (GetAsyncKeyState.call(0x10) & 0x8000) != 0          # Shift held
     down &&= (GAME_HWND == 0 || GetForegroundWindow.call == GAME_HWND)
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
 

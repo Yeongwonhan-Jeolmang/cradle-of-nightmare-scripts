@@ -52,7 +52,10 @@ $fake_set = Object.new; def $fake_set.add_sprite(ev); ev.instance_variable_set(:
 
 $fail = 0
 def check(name, cond); puts "  #{cond ? 'PASS' : 'FAIL'}  #{name}"; $fail += 1 unless cond; end
-def press_vk(*vks); $KEYS_DOWN = vks; Input.update; $KEYS_DOWN = []; Input.update; end
+# A key press on the map (the screen hotkeys only count while the map is up).
+def press_vk(*vks); map_scene unless SceneManager.scene.is_a?(Scene_Map); press_here(*vks); end
+# A key press in whatever screen is current.
+def press_here(*vks); $KEYS_DOWN = vks; Input.update; $KEYS_DOWN = []; Input.update; end
 def press_sym(sym); Input.push(sym); Input.update; end
 def map_scene
   sc = Scene_Map.allocate

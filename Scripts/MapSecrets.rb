@@ -5,7 +5,8 @@
 #  WHAT IT DOES
 #    Lists what's still waiting on the map you're on: unopened chests,
 #    items on the ground, bodies to search, hidden passages (invisible
-#    stairs, ways through walls) and people with something new to say.
+#    stairs, ways through walls), exits with no visible door, and people
+#    with something new to say.
 #    Each entry shows where it is from you ("12 right, 3 up") and what's
 #    in it. Pick one and press Enter to put a bouncing arrow over it.
 #
@@ -268,6 +269,7 @@ module MapSecrets
   OPEN_KEY    = 0x48   # key that opens it (Windows key code); 0x48 = H, nil = no hotkey
   SHOW_PEOPLE = true   # also list people who still have something new to say
   SHOW_MARKER = true   # Enter puts a bouncing arrow over the chosen spot
+  SHOW_EXITS  = true   # also list exits with no visible door (often just a door drawn in the wall)
   #============================================================================
   # End of settings. Nothing below needs editing.
   #============================================================================
@@ -281,6 +283,7 @@ module MapSecrets
     :item   => ["Item",        Color.new(255, 220, 120)],
     :body   => ["Body",        Color.new(255, 220, 120)],
     :hidden => ["Hidden way",  Color.new(130, 200, 255)],
+    :exit   => ["Exit",        Color.new(170, 190, 210)],
     :person => ["Talk",        Color.new(200, 170, 255)],
   }
 
@@ -290,7 +293,25 @@ module MapSecrets
   ENEMY_GFX  = /敌人|影之众|Monster|怪物|BOSS|伏行者|爬行兽/
   ENEMY_NAME = /敵|ENE|Sensor|敌/
   BODY       = /尸体|corpse/i
-  SECRET     = /暗道|密道|暗门|隐藏|秘密/
+  SECRET     = /暗道|密道|暗门|隐藏|秘密|入口|捷径|近路/
+
+  # Some maps only have a Chinese name in the game files.
+  NAMES = {
+    "空虚街道" => "Empty Street", "空虚的街道" => "Empty Street", "胚胎培育场" => "Incubation Grounds",
+    "废弃设施" => "Abandoned Facility", "梁上" => "Rafters", "棺之墓地" => "Cemetery of Coffins",
+    "遗骸硫池" => "Sulfur Pool of Corpses", "郊区墓地" => "Suburban Cemetery", "小憩之地" => "Resting Place",
+    "偏外野山村" => "Remote Mountain Village", "奇诡扩散的街道" => "Eerie Street", "废屋" => "Abandoned House",
+    "突现的地下海" => "Unforeseen Underground Sea", "众人的仓库" => "Communal Storehouse", "小仓库" => "Small Storeroom",
+    "茅厕" => "Outhouse", "沉默地" => "Silent Ground", "遗灰歌舞厅" => "Ashen Ballroom", "小后院" => "Small Backyard",
+    "母巢" => "Brood Nest", "兆提之死" => "Death of Zhaoti", "已死尸体之胃" => "Stomach of a Dead Body",
+    "旧神之器皿" => "Vessel of an Old God", "大主室" => "Great Chamber", "朦胧的思想" => "Hazy Thoughts",
+    "终焉的螺旋底部" => "Beneath the Spiral of The End",
+  }
+
+  def self.english(name)
+    n = name.to_s
+    NAMES[n] || n
+  end
 
   def self.event_name(ev)
     e = ev.instance_variable_get(:@event)
@@ -320,8 +341,8 @@ module MapSecrets
   def self.map_name(id)
     @names ||= {}
     @names[id] ||= begin
-      n = load_data(sprintf("Data/Map%03d.rvdata2", id)).display_name.to_s
-      n.empty? ? "another area" : n
+      n = english(load_data(sprintf("Data/Map%03d.rvdata2", id)).display_name)
+      n.empty? || n =~ /\p{Han}/ ? "another area" : n
     rescue
       "another area"
     end
@@ -374,8 +395,10 @@ module MapSecrets
         out << Entry.new(kind, gives.first + (gives.size > 1 ? " +#{gives.size - 1}" : ""), ev.x, ev.y, lines, ev.id)
       elsif transfer && (invisible || name =~ SECRET) && !person && !edge?(ev.x, ev.y)
         dest = map_name(transfer.parameters[1])
-        if trig == 0
+        if trig == 0 && name =~ SECRET
           out << Entry.new(:hidden, "To #{dest}", ev.x, ev.y, ["Examine this spot (action key) to find a way to #{dest}."], ev.id)
+        elsif trig == 0 && opt(:SHOW_EXITS)
+          out << Entry.new(:exit, "To #{dest}", ev.x, ev.y, ["An exit you take with the action key; nothing marks it on the map.", "It may just be a door drawn into the wall."], ev.id)
         elsif wall?(ev.x, ev.y)
           out << Entry.new(:hidden, "To #{dest}", ev.x, ev.y, ["A passage hidden in the wall. Walk into it to reach #{dest}."], ev.id)
         end
@@ -435,7 +458,7 @@ module MapSecrets
 
   def self.poll_key
     down = ModTrackerUI.plain_press?(OPEN_KEY)
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
   def self.requested?;    @requested;         end
@@ -443,7 +466,10 @@ module MapSecrets
 end
 
 class Scene_MapSecrets < Scene_TrackerBase
-  def title; "Secrets: #{$game_map.display_name.to_s.empty? ? 'this map' : $game_map.display_name}"; end
+  def title
+    n = MapSecrets.english($game_map.display_name)
+    "Secrets: #{n.empty? ? 'this map' : n}"
+  end
   def hint; MapSecrets.opt(:SHOW_MARKER) ? "Up/Down choose   Enter mark it on the map   Esc close" : "Up/Down choose   Esc close"; end
 
   def summary

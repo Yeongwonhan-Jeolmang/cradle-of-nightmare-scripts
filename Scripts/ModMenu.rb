@@ -308,6 +308,7 @@ module ModMenu
       ms = mod(:MapSecrets)
       l << Entry.new("Map Secrets", "Chests, items, hidden ways and people still waiting on this map.", nil, nil,
                      [bool(ms, :SHOW_PEOPLE, "List people", "Also list people with something new to say."),
+                      bool(ms, :SHOW_EXITS, "List plain exits", "Also list exits with no visible door."),
                       bool(ms, :SHOW_MARKER, "Map arrow", "Enter marks the chosen spot with an arrow.")].compact,
                      lambda { SceneManager.goto(Scene_MapSecrets); true })
     else
@@ -349,7 +350,7 @@ module ModMenu
   def self.poll_key
     down = (GetAsyncKeyState.call(OPEN_KEY) & 0x8000) != 0
     down &&= (GAME_HWND == 0 || GetForegroundWindow.call == GAME_HWND)
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
 

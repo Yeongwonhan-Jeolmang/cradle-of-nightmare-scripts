@@ -28,7 +28,7 @@ $game_self_switches[[136, 105, "C"]] = true; $game_self_switches[[140, 85, "A"]]
 check "ratmen: two done, next is the Sewer Flowerbed", quest(:ratmen).next_step.start_with?("Talk to the ratman in the Sewer Flowerbed")
 $game_self_switches[[142, 48, "A"]] = true; $game_variables[73] = 3
 check "ratmen: all three, next is the False Dragon", quest(:ratmen).next_step.include?("False Dragon")
-check "Union Gunblade: missable warning before the chalk", quest(:gunblade).next_step.include?("Any other answer ends it")
+check "Union Gunblade: missable warning before the chalk", quest(:gunblade).next_step.include?("ends it for good")
 $game_self_switches[[47, 29, "A"]] = true
 check "Union Gunblade: missed once the scene is over without the chalk", quest(:gunblade).next_step.include?("can't be summoned")
 check "Fang Yu uses the Fang Yu Tracker's text when installed", !has('FangYuTracker') || quest(:fangyu).where == FangYuTracker.where_and_next(0)[0]
@@ -90,6 +90,11 @@ $game_map.setup(136)
 hs = MapSecrets.scan.select { |e| e.kind == :hidden }
 check "a row of identical spots shows once", hs.map(&:title).uniq.size == hs.size
 check "direction text", MapSecrets.direction($game_player.x + 3, $game_player.y - 2) == "3 right, 2 up of you"
+$game_map.setup(8)
+ex = MapSecrets.scan
+check "Hallway: the room doors are plain exits, not hidden ways", ex.any? { |e| e.kind == :exit && e.title == "To Room No. 1" } && ex.none? { |e| e.kind == :hidden }
+$game_map.setup(7)
+check "untranslated map names shown in English (Empty Street)", screen(Scene_MapSecrets).title == "Secrets: Empty Street"
 $game_map.setup(159); $game_player.moveto(30, 28)
 s = screen(Scene_MapSecrets)
 l = s.instance_variable_get(:@list)

@@ -287,7 +287,7 @@ module AllyFinder
     ["False Dragon of the Depths", "Den of the Rats", "Riverside of the Lost", [:sw, 341], "Ratmen Ji, Fang & Fei", [:var, 73, 3], "Befriend all three ratmen in the Sewers: feed the hungry one a Strawberry Cake (sold in the Diner and the House of Affections), meet the one in the right-hand Sewers, then talk to the one in the Sewer Flowerbed."],
     ["The Great Alchemist", "Transit Corridor", "Old City's Park", [:sw, 226], "Lonely Moongazer", [:var, 79, 4], "After the Descended Nightdew Angel, go to the Circuit Breaker Room (Sulfur Pool of Corpses) and touch the glowing sign that calls you to him (its text may be in Chinese: pick the first option). Win his fight."],
     ["Sulfur King", "Coastal Vista", "Seaside Fortress", [:sw, 120], "Nameless (the Raggy Vagrant)", [:var, 72, 6], "Carry on with the Raggy Vagrant: beat the Fog-Crazed Demon, then talk to him at the Scenic Shore (Eerie Street)."],
-    ["Narora | Merry, the Moonbathed One", "Control Room", "Sea of Stars", [:sw, 352], "Union Gunblade", [:item, 253], "In the Mainframe (Research Lab), after the Humanoid Collective, a woman stands by the body: choose \"Hang on!\", then \"Can I join you?\" to get the Resilient Wedge Chalk."],
+    ["Narora | Merry, the Moonbathed One", "Control Room", "Sea of Stars", [:sw, 352], "Union Gunblade", [:item, 253], "In the Mainframe (Research Lab), after the Humanoid Collective, a woman stands by the body: choose \"Hang on!\", then \"Can I join you?\" to get the Resilient Wedge Chalk. Answering \"...\" or choosing \"End\" before that ends the conversation for good."],
     ["Phantom of the Great Ocean", "Silent Ground of Faint Light", "Lingering Phantoms", [:sw, 228], "Raven of the Blade", [:sw, 76], "Get Cruosatia's Ring from the Charred Skeleton at the Flowering Coast, wear it, and talk to the woman in the Outsider's Abode (Nightglow Mines)."],
   ]
 
@@ -345,7 +345,7 @@ module AllyFinder
 
   def self.poll_key
     down = ModTrackerUI.plain_press?(OPEN_KEY)
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
   def self.requested?;    @requested;         end

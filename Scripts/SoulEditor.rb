@@ -91,7 +91,7 @@ module SoulEditor
 
   def self.poll_key
     down = down?(OPEN_KEY) && down?(0x10) && focused? && hotkeys_allowed?   # Shift+F11
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
 

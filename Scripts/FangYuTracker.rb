@@ -277,7 +277,7 @@ module FangYuTracker
 
   def self.poll_key
     down = StoryTrackerKeys.shift_combo?(OPEN_KEY)
-    @requested = true if down && !@was_down
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
     @was_down = down
   end
   def self.requested?;    @requested;         end
