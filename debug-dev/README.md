@@ -12,7 +12,7 @@ behave right in these situations, not that every in-game case works.
 
 - **Ruby 3.x** (on Windows: RubyInstaller, https://rubyinstaller.org)
 - Your **Cradle of Nightmare game folder** (v3.0.0 + English patch)
-- Optional, for screenshots: **Python 3** with **Pillow** (`pip install pillow`)
+- Optional, for screenshots and map pictures: **Python 3** with **Pillow** (`pip install pillow`)
 
 ## Setup
 
@@ -51,7 +51,9 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/blood_test.rb` | Stealth Mode vs. the boiling blood puddles |
 | `emu/elev_test.rb` | Elevator Sound Fix |
 | `emu/godmode_electro_test.rb` | God Mode vs. the Corridor electrocution |
-| `emu/meters_test.rb` | God Mode vs. max Horror and Blight staggers |
+| `emu/meters_test.rb` | God Mode vs. the Horror, Blight and Stumble bars and leech jars |
+| `emu/mimic_test.rb` | God Mode vs. mimic grabs |
+| `emu/charge_layout_test.rb` | Charge Warning labels: drawn on top, on screen, not on each other or on menus |
 | `emu/soul_test.rb` | Soul Editor |
 | `emu/souls_giver_test.rb` | Item Giver's boss-soul setting |
 | `emu/tp_route_test.rb`, `emu/tp_destinations_test.rb` | Flower Basket Teleport |
@@ -86,6 +88,15 @@ Used to find switches, variables, item sources and so on. Output goes to `out\`.
 | `ruby tools/sources.rb` then `ruby tools/gen_collection.rb` | Where every item comes from, and the Collection Tracker's data block |
 | `bash tools/evc.sh 136 105` | One event, compact (needs `events.txt`; bash only, e.g. Git Bash) |
 | `ruby tools/patch2.rb <in> <out> "Slot" file.rb ...` | Build a Scripts.rvdata2 with scripts inserted above Main |
+| `ruby tools/replace_slot.rb <in> <out> "Slot" file.rb ...` | Replace scripts in their existing slots, keeping the load order (for updating `Scripts.rvdata2`) |
+| `ruby tools/find.rb Eye of Narora` | Every enemy, item, skill, state, room and line of event text matching the text |
+| `ruby tools/enemy.rb 273` (or a name) | One enemy: stats, actions and when it uses them, weak points, immunities, drops, where it's fought |
+| `ruby tools/route.rb 106 376` | The shortest walk between two rooms, door by door, with what each door needs |
+| `ruby tools/map.rb 107 out/apt.png --exits "43,11,stuck door"` | A picture of a room with your markers; `--exits` labels every door (see the top of `map.rb` for options) |
+
+`find.rb`, `enemy.rb`, `route.rb` and `map.rb --exits` read `out/events.txt`, so run
+`dumpall.rb` once first. `map.rb` uses the game's own tilesets, sprites and font
+from your game folder (through `map_export.rb` and `render_map.py`).
 
 `data/worldmap.json` (rooms, areas, connections and baskets) is used by
-`where.rb` and `sources.rb`.
+`where.rb`, `sources.rb` and the tools above for English room names.

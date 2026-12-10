@@ -45,7 +45,7 @@ class Bitmap
   def get_pixel(*a); Color.new; end; def set_pixel(*a); end
   def clear_rect(*a); end; def font=(f); @font = f; end
 end
-class Viewport; def initialize(*a); @z = 0; @rect = Rect.new(*(a.size == 4 ? a : [0,0,667,487])); @color = Color.new; @tone = Tone.new; end
+class Viewport; def initialize(*a); @z = 0; @ox = @oy = 0; @rect = Rect.new(*(a.size == 4 ? a : [0,0,667,487])); @color = Color.new; @tone = Tone.new; end; def update; end
   attr_accessor :color, :tone; def update; end; def flash(*a); end; def disposed?; false; end; end
 class Sprite; def flash(*a); end; def bush_depth=(v); end; def wave_amp=(v); end; def angle=(v); end; def mirror=(v); end; def angle; 0; end; def mirror; false; end; end
 class Plane < Sprite; end

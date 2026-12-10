@@ -22,3 +22,18 @@ def rload(file)
   end
 end
 class Object; def iv(n); instance_variable_get("@#{n}"); end; end
+
+# Game data shortcuts: db('Enemies') loads <game>/Data/Enemies.rvdata2 once.
+require_relative '../config'
+def db(name); (@db ||= {})[name] ||= rload(File.join(Cfg::DATA, name + '.rvdata2')); end
+def u(s); s.to_s.dup.force_encoding('UTF-8'); end
+def element_name(i); u(db('System').iv(:elements)[i]); end
+def state_name(i); i == 0 ? 'normal attack states' : (db('States')[i] ? u(db('States')[i].iv(:name)) : "state #{i}"); end
+# The text dump from dumpall.rb, which several tools read.
+def events_txt
+  f = File.join(Cfg::OUT, 'events.txt')
+  abort "#{f} not found: run  ruby tools/dumpall.rb  first" unless File.exist?(f)
+  f
+end
+def world_rooms; require 'json'; @world ||= JSON.parse(File.read(Cfg::WORLD))['rooms']; end
+def room_name(id); r = world_rooms.find { |x| x['id'] == id }; r ? r['name'] : "Map #{id}"; end
