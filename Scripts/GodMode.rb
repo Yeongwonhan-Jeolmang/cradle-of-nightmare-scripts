@@ -10,8 +10,11 @@
 #      still apply).
 #    - Debuffs (ATK down, DEF down...) never land.
 #    - Every state an enemy tries to put on you is blocked, plus a list of
-#      harmful states that can also come from events or build-up meters.
-#    - The Blight bar never fills, so it can't knock you back.
+#      harmful states that can also come from events, map traps (like the
+#      leech jars) or build-up meters.
+#    - The Horror, Blight and Stumble bars never show or fill, so no
+#      horror stagger or horror death, no blight knock-back, and no
+#      slipping or falling off (BLOCK_HORROR, BLOCK_BLIGHT, BLOCK_STUMBLE).
 #    - Protected actors can never be knocked out.
 #
 #  SCRIPTED DEATHS (off by default)
@@ -49,6 +52,9 @@ module GodMode
   BLOCK_TP_DAMAGE       = true   # block enemy TP damage and drain
   ALLOW_HP_COSTS        = true   # skills that cost HP still take it; false = free too
   BLOCK_SCRIPTED_DEATHS = false  # survive traps, Horror, mimics, shocks too (see top)
+  BLOCK_HORROR          = true   # the Horror bar never fills: no horror stagger or horror death
+  BLOCK_BLIGHT          = true   # the Blight bar never fills: no blight knock-back
+  BLOCK_STUMBLE         = true   # the Stumble bar never fills: no slipping or falling off
 
   #============================================================================
   # End of settings. Nothing below needs editing.
@@ -86,6 +92,7 @@ module GodMode
     32,  # Terror
     33,  # Toxic
     34,  # Strong restraint
+    36,  # Pharmacological blockage ("feels unwell")
     37,  # Stance broken
     42,  # Stance broken+
     46,  # Restraint
@@ -107,9 +114,12 @@ module GodMode
     101, # Can't cast
     107, # Death sentence
     119, # Acid slime
+    196, # Weapon deflected (backstabbed on the map)
     198, # Extreme weakness
     202, # Laceration
     211, # Magic stun
+    213, # Great Emptiness (low sanity)
+    216, # Emptiness (low sanity)
     240, # Weak poison
     245, # Wet (slowed)
     247, # Petrified
@@ -122,6 +132,7 @@ module GodMode
     419, # Decay (player)
     471, # Crossbow instant-death mark
     480, # Mark of death
+    533, 534, 535, 536, # Leech infestation 1-4 (leech-jar traps)
     540, # Paranoia
     541, # Fire PTSD
     543, # Blood loss
@@ -172,13 +183,31 @@ module GodMode
   BLIGHT_METER = 30
   METER_FULL   = 100
 
+  # The Stumble bar (Rubble Pile, mountain village rooftops) fills while you
+  # stand on unsteady ground; full means you slide or fall to your death.
+  # Its full mark is 60, 80 or 240 depending on the place, so with
+  # BLOCK_STUMBLE it's kept at 0 and its bar isn't shown at all.
+  STUMBLE_METER = 33
+
+  # Each bar and the option that blocks it. A blocked bar is kept at 0 and
+  # never shown, the same way for all three.
+  METER_OPTIONS = { HORROR_METER => :BLOCK_HORROR, BLIGHT_METER => :BLOCK_BLIGHT, STUMBLE_METER => :BLOCK_STUMBLE }
+
+  def self.blocks_meter?(var_id)
+    option = METER_OPTIONS[var_id]
+    option ? enabled? && opt(option) : false
+  end
+
+  def self.block_stumble?
+    blocks_meter?(STUMBLE_METER)
+  end
+
   def self.meter_reset?(var_id, value)
-    return false unless value.is_a?(Integer) && value >= METER_FULL
-    case var_id
-    when HORROR_METER then block_death_event?(70)
-    when BLIGHT_METER then enabled? && $game_party && protects?($game_party.leader)
-    else false
-    end
+    return false unless value.is_a?(Integer)
+    return true if value > 0 && blocks_meter?(var_id)
+    # With "No horror build-up" off, "Survive trap & horror deaths" still
+    # empties a full Horror bar so it can't kill you.
+    var_id == HORROR_METER && value >= METER_FULL && block_death_event?(70)
   end
 
   def self.protects?(battler)
@@ -249,6 +278,7 @@ module GodMode
   # Undo whatever the trap/meter set up before the death call, so the
   # game doesn't stay frozen or black.
   def self.after_blocked_death
+    mimic_grab = $game_switches[99]
     $game_switches[371] = false  # ●骇死 (Horror death trigger)
     $game_switches[461] = false  # ●陷阱死开关 (trap death switch)
     $game_switches[52]  = false  # 【禁用/定身】 (player frozen)
@@ -259,6 +289,12 @@ module GodMode
     # death event, and only the death sequence turns them back off (common
     # event 14). Left on, the trap would restart every frame and freeze you.
     TRAP_SWITCHES.each { |id| $game_switches[id] = false }
+    # A mimic that grabbed you lets go as if you'd stepped away in time, so
+    # it doesn't grab you again every frame and you can walk up to fight it.
+    if mimic_grab
+      $game_switches[100] = true   # ●宝箱怪通用3 (mimic dodged, ready to fight)
+      $game_switches[88]  = true   # ●宝箱怪通用4
+    end
     $game_variables[89] = 0 if $game_variables[89] < 3   # Mass Disposal Area chase (as death does)
     screen = $game_party.in_battle ? $game_troop.screen : $game_map.screen
     screen.start_fadein(30) if screen.brightness < 255
@@ -387,13 +423,29 @@ class Game_Actor < Game_Battler
 end
 
 #==============================================================================
-# ** Game_Variables - Horror / Blight bars reset instead of filling
+# ** Game_Variables - Horror / Blight / Stumble bars reset instead of filling
 #==============================================================================
 class Game_Variables
   alias godmode_set_variable []=
   def []=(variable_id, value)
     value = 0 if GodMode.meter_reset?(variable_id, value)
     godmode_set_variable(variable_id, value)
+  end
+end
+
+#==============================================================================
+# ** Game_Interpreter - don't show a blocked Horror / Blight / Stumble bar
+#==============================================================================
+class Game_Interpreter
+  if method_defined?(:bar_v)
+    alias godmode_bar_v bar_v
+    def bar_v(var_id, bonus, max, min, text)
+      if GodMode.blocks_meter?(var_id)
+        $game_variables[var_id] = 0
+        return
+      end
+      godmode_bar_v(var_id, bonus, max, min, text)
+    end
   end
 end
 

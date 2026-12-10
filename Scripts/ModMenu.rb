@@ -167,6 +167,12 @@ module ModMenu
     switch_mod(l, :GodMode, "God Mode", "No damage and no harmful statuses.") do |m| [
       bool(m, :BLOCK_MP_DAMAGE, "Block MP damage", "Enemies can't drain or damage your MP."),
       bool(m, :BLOCK_TP_DAMAGE, "Block TP damage", "Enemies can't drain or damage your TP."),
+      bool(m, :BLOCK_HORROR, "No horror build-up",
+           "The Horror bar never fills, so no horror stagger or death."),
+      bool(m, :BLOCK_BLIGHT, "No blight build-up",
+           "The Blight bar never fills, so it can't knock you back."),
+      bool(m, :BLOCK_STUMBLE, "No stumbling",
+           "The Stumble bar never fills, so you can't slip or fall off."),
       bool(m, :BLOCK_SCRIPTED_DEATHS, "Survive trap & horror deaths",
            "Also block instant deaths from traps and the horror meter."),
       bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end

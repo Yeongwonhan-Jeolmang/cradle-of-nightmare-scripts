@@ -93,6 +93,9 @@ check "direction text", MapSecrets.direction($game_player.x + 3, $game_player.y 
 $game_map.setup(8)
 ex = MapSecrets.scan
 check "Hallway: the room doors are plain exits, not hidden ways", ex.any? { |e| e.kind == :exit && e.title == "To Room No. 1" } && ex.none? { |e| e.kind == :hidden }
+$game_map.setup(99)
+hw = MapSecrets.scan.select { |e| e.kind == :hidden }.map(&:title)
+check "Big Public Bathroom: stall doors aren't hidden ways, the way to the Sewer is (#{hw.inspect})", hw == ["To Sewer"]
 $game_map.setup(7)
 check "untranslated map names shown in English (Empty Street)", screen(Scene_MapSecrets).title == "Secrets: Empty Street"
 $game_map.setup(159); $game_player.moveto(30, 28)

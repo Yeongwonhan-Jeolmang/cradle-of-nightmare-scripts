@@ -4,17 +4,16 @@
 #
 #  WHAT IT DOES
 #    Lists what's still waiting on the map you're on: unopened chests,
-#    items on the ground, bodies to search, hidden passages (invisible
-#    stairs, ways through walls), exits with no visible door, and people
-#    with something new to say.
+#    items on the ground, bodies to search, hidden passages, exits with no
+#    visible door, and people with something new to say.
 #    Each entry shows where it is from you ("12 right, 3 up") and what's
 #    in it. Pick one and press Enter to put a bouncing arrow over it.
 #
 #  HOW IT KNOWS
 #    It looks at the map's events as they are right now, so opened chests
 #    and finished conversations drop off the list by themselves. Hidden
-#    passages are spotted by their shape (an invisible way to another
-#    room, or an exit inside a wall), so the odd one can be missed.
+#    passages are the ones the game's own data marks as secret passages,
+#    hidden doors or shortcuts, so the odd one can be missed.
 #
 #  CONTROLS
 #    Open it with H on the map, or from the Mod Menu.
@@ -323,17 +322,6 @@ module MapSecrets
     ev.instance_variable_get(:@page)
   end
 
-  # A tile you can't walk onto from any side (ignoring events).
-  def self.wall?(x, y)
-    flags = $game_map.tileset.flags
-    $game_map.layered_tiles(x, y).each do |tid|
-      f = flags[tid]
-      next if f & 0x10 != 0
-      return (f & 0x0f) == 0x0f
-    end
-    false
-  end
-
   def self.edge?(x, y)
     x <= 0 || y <= 0 || x >= $game_map.width - 1 || y >= $game_map.height - 1
   end
@@ -395,12 +383,13 @@ module MapSecrets
         out << Entry.new(kind, gives.first + (gives.size > 1 ? " +#{gives.size - 1}" : ""), ev.x, ev.y, lines, ev.id)
       elsif transfer && (invisible || name =~ SECRET) && !person && !edge?(ev.x, ev.y)
         dest = map_name(transfer.parameters[1])
-        if trig == 0 && name =~ SECRET
-          out << Entry.new(:hidden, "To #{dest}", ev.x, ev.y, ["Examine this spot (action key) to find a way to #{dest}."], ev.id)
+        # Doors you walk into are drawn as part of the wall, so a wall tile
+        # doesn't mean "hidden"; only the game's own secret names do.
+        if name =~ SECRET
+          how = trig == 0 ? "Examine this spot (action key)" : "Walk into this spot"
+          out << Entry.new(:hidden, "To #{dest}", ev.x, ev.y, ["#{how} to find a way to #{dest}."], ev.id)
         elsif trig == 0 && opt(:SHOW_EXITS)
           out << Entry.new(:exit, "To #{dest}", ev.x, ev.y, ["An exit you take with the action key; nothing marks it on the map.", "It may just be a door drawn into the wall."], ev.id)
-        elsif wall?(ev.x, ev.y)
-          out << Entry.new(:hidden, "To #{dest}", ev.x, ev.y, ["A passage hidden in the wall. Walk into it to reach #{dest}."], ev.id)
         end
       elsif name =~ SECRET && trig == 0 && one_time && !person
         out << Entry.new(:hidden, "Something hidden", ev.x, ev.y, ["Examine this spot (action key); something here opens up."], ev.id)

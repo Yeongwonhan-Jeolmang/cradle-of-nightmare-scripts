@@ -13,12 +13,28 @@ def rgss_stop; end
 def load_data(f); Marshal.load(File.binread(f)); rescue; nil; end
 def save_data(o, f); File.binwrite(f, Marshal.dump(o)); end
 
+# RGSS Table: up to 3 dimensions of 16-bit signed numbers (map tiles,
+# regions, tileset flags...). Loads the real data from the game files.
 class Table
-  def initialize(*a); @d = Hash.new(0); end
-  def [](*i); @d[i]; end
-  def []=(*a); v = a.pop; @d[a] = v; end
-  def xsize; 1; end; def ysize; 1; end; def zsize; 1; end
-  def resize(*a); end
+  attr_reader :xsize, :ysize, :zsize
+  def initialize(x = 1, y = 1, z = 1); resize(x, y, z); end
+  def resize(x, y = 1, z = 1)
+    @xsize, @ysize, @zsize = x, y, z
+    @d = Array.new(x * y * z, 0)
+  end
+  def index(x, y = 0, z = 0)
+    return nil if x < 0 || y < 0 || z < 0 || x >= @xsize || y >= @ysize || z >= @zsize
+    x + y * @xsize + z * @xsize * @ysize
+  end
+  def [](*i); n = index(*i); n && @d[n]; end
+  def []=(*a); v = a.pop; n = index(*a); @d[n] = v if n; end
+  def self._load(s)
+    _dim, x, y, z, _n = s[0, 20].unpack('l5')
+    t = new(x, y, z)
+    t.instance_variable_set(:@d, s[20..-1].unpack('s*'))
+    t
+  end
+  def _dump(l); [3, @xsize, @ysize, @zsize, @d.size].pack('l5') + @d.pack('s*'); end
 end
 class Tone; def initialize(*a); end; def set(*a); end; end
 class Color; def ==(o); o.is_a?(Color) && to_a == o.to_a; end; end
@@ -151,7 +167,6 @@ class RPG::UsableItem
     def drain?; [5, 6].include?(@type); end; def sign; recover? ? -1 : 1; end; def eval(a, b, v); 0; end; end
 end
 class RPG::Class; def exp_for_level(l); l * 100; end; end
-class Table; def self._load(s); t = new; t.instance_variable_set(:@raw, s); t; end; def _dump(l); @raw.to_s; end; end
 class Color; def self._load(s); r = s.unpack('E4'); new(*r); end; def _dump(l); to_a.pack('E4'); end; end
 class Tone; def self._load(s); new; end; def _dump(l); "\0" * 32; end; end
 SKIN = JSON.parse(File.read(File.join(__dir__, 'skin.json')))

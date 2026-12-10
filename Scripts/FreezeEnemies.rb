@@ -93,18 +93,23 @@ module FreezeEnemies
   end
 
   # An enemy = any map event with a Battle Processing command on any page.
-  def self.enemy?(rpg_event)
-    @cache.fetch(rpg_event) do
-      @cache[rpg_event] = rpg_event.pages.any? do |page|
-        (page.list || []).any? { |c| c.code == 301 }
-      end
-    end
+  # The answer is remembered per map and event number, not by keeping the
+  # event itself, so maps you've left don't stay in memory.
+  def self.enemy?(rpg_event, map_id = nil)
+    return scan_enemy(rpg_event) unless map_id
+    key = map_id * 100000 + rpg_event.id
+    return @cache[key] if @cache.key?(key)
+    @cache[key] = scan_enemy(rpg_event)
+  end
+
+  def self.scan_enemy(rpg_event)
+    rpg_event.pages.any? { |page| (page.list || []).any? { |c| c.code == 301 } }
   end
 end
 
 class Game_Event < Game_Character
   def freeze_enemies_frozen?
-    FreezeEnemies.enabled? && @event && FreezeEnemies.enemy?(@event) &&
+    FreezeEnemies.enabled? && @event && FreezeEnemies.enemy?(@event, @map_id) &&
       !@move_route_forcing
   end
 

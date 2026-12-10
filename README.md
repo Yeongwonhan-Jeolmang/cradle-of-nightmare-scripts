@@ -104,7 +104,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Blight bar never knocks you back. | Block MP damage · Block TP damage · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity) · On/off banner |
+| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Horror, Blight and Stumble bars never fill, so no horror stagger, no blight knock-back and no slipping or falling. | Block MP damage · Block TP damage · No horror build-up · No blight build-up · No stumbling · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity) · On/off banner |
 | [One-Hit Kill](Scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
 | [Keep Souls](Scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
 | [Free Skills](Scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |

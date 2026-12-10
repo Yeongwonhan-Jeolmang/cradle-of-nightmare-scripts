@@ -52,14 +52,21 @@ module AutoLantern
   @event_cache = {}
 
   # Is this RPG::Event the game's lantern controller (needs lantern + D)?
-  def self.controller?(rpg_event)
-    @event_cache.fetch(rpg_event) do
-      @event_cache[rpg_event] = rpg_event.pages.any? do |page|
-        list = page.list || []
-        list.any? { |c| c.code == 111 && c.parameters[0] == 11 && c.parameters[1] == 16 } &&
-          list.any? { |c| c.code == 121 && c.parameters[0] <= SWITCH_ID &&
-                          c.parameters[1] >= SWITCH_ID && c.parameters[2] == 0 }
-      end
+  # Remembered per map and event number, not by keeping the event itself,
+  # so maps you've left don't stay in memory.
+  def self.controller?(rpg_event, map_id = nil)
+    return scan_controller(rpg_event) unless map_id
+    key = map_id * 100000 + rpg_event.id
+    return @event_cache[key] if @event_cache.key?(key)
+    @event_cache[key] = scan_controller(rpg_event)
+  end
+
+  def self.scan_controller(rpg_event)
+    rpg_event.pages.any? do |page|
+      list = page.list || []
+      list.any? { |c| c.code == 111 && c.parameters[0] == 11 && c.parameters[1] == 16 } &&
+        list.any? { |c| c.code == 121 && c.parameters[0] <= SWITCH_ID &&
+                        c.parameters[1] >= SWITCH_ID && c.parameters[2] == 0 }
     end
   end
 
@@ -69,7 +76,7 @@ module AutoLantern
     id = $game_map.map_id
     return @map_cache[id] if @map_cache.key?(id)
     map = $game_map.instance_variable_get(:@map)
-    @map_cache[id] = !!(map && map.events.values.any? { |ev| controller?(ev) })
+    @map_cache[id] = !!(map && map.events.values.any? { |ev| controller?(ev, id) })
   end
 
   def self.active?
@@ -115,7 +122,7 @@ end
 class Game_Event < Game_Character
   alias autolantern_conditions_met? conditions_met?
   def conditions_met?(page)
-    if @event && AutoLantern.controller?(@event)
+    if @event && AutoLantern.controller?(@event, @map_id)
       AutoLantern.real { autolantern_conditions_met?(page) }
     else
       autolantern_conditions_met?(page)
@@ -124,7 +131,7 @@ class Game_Event < Game_Character
 
   # Is the page running now one that only exists because of the lantern?
   def autolantern_scared_page?
-    return false unless @page && !AutoLantern.controller?(@event)
+    return false unless @page && !AutoLantern.controller?(@event, @map_id)
     c = @page.condition
     (c.switch1_valid && c.switch1_id == AutoLantern::SWITCH_ID) ||
       (c.switch2_valid && c.switch2_id == AutoLantern::SWITCH_ID)

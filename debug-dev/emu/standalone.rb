@@ -118,6 +118,23 @@ end
   check "Shift+#{key} does NOT open the #{mod}", !m.requested?
   m.clear_request
 end
+# Freeze Enemies and Auto-Lantern remember yes/no answers per map and event
+# number; they must not keep the maps' event data alive after you leave.
+if has('FreezeEnemies') || has('AutoLantern')
+  was = has('FreezeEnemies') && FreezeEnemies.instance_variable_get(:@enabled)
+  FreezeEnemies.instance_variable_set(:@enabled, true) if has('FreezeEnemies')
+  [7, 143, 34].each do |mid|
+    $game_map.setup(mid)
+    $game_map.events.each_value { |e| (e.freeze_enemies_frozen? rescue nil) }
+    (AutoLantern.lantern_map? rescue nil)
+  end
+  FreezeEnemies.instance_variable_set(:@enabled, was) if has('FreezeEnemies')
+  caches = []
+  caches << FreezeEnemies.instance_variable_get(:@cache) if has('FreezeEnemies')
+  caches << AutoLantern.instance_variable_get(:@event_cache) if has('AutoLantern')
+  check "remembered answers don't hold onto old maps' events", caches.all? { |c| c.keys.all? { |k| k.is_a?(Integer) } } && (!has('FreezeEnemies') || !caches.first.empty?)
+end
+
 # A key pressed in another screen (menu, battle, another tool) is not saved up
 # and doesn't open its screen later when you're back on the map.
 [['ItemGiver', [0x72], :itemgiver_check_open], ['BossTracker', [0x10, 0x72], :bosstracker_check_open],

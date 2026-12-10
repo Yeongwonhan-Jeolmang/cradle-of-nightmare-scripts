@@ -20,7 +20,8 @@ check "27 entries", ents.size == 27
 %w[God\ Mode One-Hit\ Kill Stealth\ Mode Freeze\ Enemies Auto-Lantern Keep\ Souls Free\ Skills Free\ Costs Infinite\ Items Infinite\ Flasks Spell\ Memory No\ Sanity\ Loss Enemy\ HP\ Display Enemy\ Weakness\ Display Charge\ Warning Damage\ Log Hotkeys Item\ Giver Soul\ Editor Flower\ Basket\ Teleport Ending\ Tracker Fang\ Yu\ Tracker Boss\ Tracker Questline\ Tracker Ally\ Finder Collection\ Tracker Map\ Secrets].each do |l|
   check "menu lists #{l}", by.key?(l)
 end
-check "God Mode has 4 options", by['God Mode'].options.size == 4
+check "God Mode has 7 options", by['God Mode'].options.size == 7
+check "God Mode lists the No stumbling, horror and blight options", ["No stumbling", "No horror build-up", "No blight build-up"].all? { |l| by['God Mode'].options.any? { |x| x.label == l } }
 check "Enemy HP Display has 5 options", by['Enemy HP Display'].options.size == 5
 
 puts "== Shared settings"
@@ -82,8 +83,8 @@ puts "== Menu screen"
 sc = Scene_ModMenu.new; sc.start
 list = sc.instance_variable_get(:@list); opts = sc.instance_variable_get(:@options)
 list.select(0); sc.on_options; 8.times { opts.update }
-check "options window opens for God Mode", opts.active && opts.openness == 255 && opts.item_max == 4
-opts.select(2); sc.on_option
+check "options window opens for God Mode", opts.active && opts.openness == 255 && opts.item_max == 7
+opts.select(5); sc.on_option   # "Survive trap & horror deaths"
 check "toggling an option in the window works", GodMode.opt(:BLOCK_SCRIPTED_DEATHS) == true
 sc.on_option
 dump_windows(File.join(Cfg::OUT, 'ui_menu2.json'), 'map')
