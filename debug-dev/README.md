@@ -58,6 +58,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/souls_giver_test.rb` | Item Giver's boss-soul setting |
 | `emu/tp_route_test.rb`, `emu/tp_destinations_test.rb` | Flower Basket Teleport |
 | `emu/trackers_test.rb` | Boss, Ending and Fang Yu trackers |
+| `emu/madness_test.rb` | Boss Tracker hiding the after-madness bosses |
 | `emu/trackers2_test.rb` | Questline Tracker, Ally Finder, Collection Tracker, Map Secrets |
 | `emu/logic_test.rb` | Auto-Lantern, Freeze Enemies and Boss Tracker on raw game data |
 

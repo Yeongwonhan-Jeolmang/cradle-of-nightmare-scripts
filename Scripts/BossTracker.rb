@@ -8,6 +8,10 @@
 #    where to find each one (room, and the flower basket to start from).
 #    Each boss also shows the soul it drops, if it has one.
 #
+#    Bosses that only appear once the madness spreads (after you beat the
+#    Fly Hospitaller at The End) stay hidden until then, so the list only
+#    shows fights that are actually there. Turn this off in the settings.
+#
 #  HOW IT KNOWS
 #    It reads the game's own records (the "boss defeated" switches and the
 #    boss events' self-switches, including the state they end up in after
@@ -47,9 +51,24 @@ module BossTracker
   DONE_COLOR = Color.new(140, 220, 140)  # beaten bosses
   SOUL_COLOR = Color.new(190, 165, 255)  # soul names
 
+  # Hide the bosses that only appear after the madness spreads until it has
+  # spread (true), or always list them (false).
+  HIDE_UNTIL_MADNESS = true
+
   #============================================================================
   # End of settings. Nothing below needs editing.
   #============================================================================
+
+  # The game's "madness has spread" switch, set when you beat the Fly
+  # Hospitaller at The End (and cleared again for a new game).
+  MADNESS_SWITCH = 471
+
+  # Bosses whose fights only exist once the madness has spread.
+  MADNESS_BOSSES = [
+    "Polluted Water Pupa", "Lovecalling Beast", "Purity and Addiction",
+    "Neverending Warfare", "Drowned in a Moonlit Dream",
+    "The Eternal Ermerlius", "Perfect Absorption",
+  ]
 
   # [section, boss, room, nearest flower basket, records]
   # A record is [:sw, switch_id] or [:ss, map_id, event_id, "A".."D"];
@@ -283,8 +302,28 @@ module BossTracker
     wins << src if src && boss_events.include?(src) && !wins.include?(src)
   end
 
+  def self.madness_spread?
+    $game_switches[MADNESS_SWITCH]
+  end
+
+  # Not listed yet: a madness-only boss before the madness has spread
+  # (still listed if it somehow counts as beaten already).
+  def self.hidden?(b)
+    HIDE_UNTIL_MADNESS && MADNESS_BOSSES.include?(b[1]) &&
+      !madness_spread? && !beaten?(b[4])
+  end
+
+  # The bosses the list shows right now.
+  def self.listed
+    BOSSES.reject { |b| hidden?(b) }
+  end
+
+  def self.hidden_count
+    BOSSES.count { |b| hidden?(b) }
+  end
+
   def self.sections
-    BOSSES.map { |b| b[0] }.uniq
+    listed.map { |b| b[0] }.uniq
   end
 
   def self.open
@@ -401,13 +440,15 @@ class Window_BossTrackerList < Window_Selectable
   def make_rows
     @rows = []
     BossTracker.sections.each do |sec|
-      list = BossTracker::BOSSES.select { |b| b[0] == sec }
+      list = BossTracker.listed.select { |b| b[0] == sec }
       done = list.count { |b| BossTracker.beaten?(b[4]) }
       shown = @hide_done ? list.reject { |b| BossTracker.beaten?(b[4]) } : list
       next if shown.empty? && @hide_done
       @rows << [:head, sec, done, list.size]
       shown.each { |b| @rows << [:boss, b] }
     end
+    n = BossTracker.hidden_count
+    @rows << [:note, n] if n > 0
   end
 
   def refresh
@@ -422,7 +463,13 @@ class Window_BossTrackerList < Window_Selectable
     x = rect.x + 4
     w = rect.width - 8
     contents.font.size = 18
-    if row[0] == :head
+    if row[0] == :note
+      y = rect.y + line_height / 2
+      contents.font.size = 16
+      change_color(normal_color, false)
+      draw_text(x, y, w, line_height,
+                "+#{row[1]} more #{row[1] == 1 ? 'boss appears' : 'bosses appear'} once the madness spreads (beat the Fly Hospitaller)")
+    elsif row[0] == :head
       y = rect.y + line_height / 2
       change_color(system_color)
       draw_text(x, y, w, line_height, row[1])
@@ -558,8 +605,8 @@ class Scene_BossTracker < Scene_MenuBase
   end
 
   def refresh_header
-    main = BossTracker::BOSSES.reject { |b| b[0] == "Optional" }
-    opt  = BossTracker::BOSSES.select { |b| b[0] == "Optional" }
+    main = BossTracker.listed.reject { |b| b[0] == "Optional" }
+    opt  = BossTracker.listed.select { |b| b[0] == "Optional" }
     @header.set(main.count { |b| BossTracker.beaten?(b[4]) }, main.size,
                 opt.count { |b| BossTracker.beaten?(b[4]) }, opt.size,
                 @list.hide_done)
