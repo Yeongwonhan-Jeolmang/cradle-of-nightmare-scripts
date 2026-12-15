@@ -89,26 +89,37 @@ module ChargeWarning
   end
 
   # The warning text for an enemy right now (nil = nothing to warn about).
+  # The label for an enemy right now, or nil. Called every frame for every
+  # enemy, so each answer is kept and the same one handed back each time
+  # (no new strings or lists while a windup is on screen).
+  @texts = {}
+
   def self.text_for(enemy)
     return nil unless enemy && enemy.alive?
     if opt(:SHOW_CASTING) && enemy.respond_to?(:chanting?) && enemy.chanting? &&
        enemy.respond_to?(:chant_object) && enemy.chant_object
-      return ["Casting: " + skill_label(enemy.chant_object), CAST_COLOR]
+      sk = enemy.chant_object
+      return @texts[[:cast, sk.id]] ||= ["Casting: " + skill_label(sk), CAST_COLOR]
     end
     WINDUPS.each do |state_id, windup|
       next unless enemy.state?(state_id)
-      skills = enemy.enemy.actions.select { |a|
-        a.condition_type == 4 && a.condition_param1 == state_id
-      }.map { |a| $data_skills[a.skill_id] }.compact
-      # If it has already picked its move, show exactly that one.
       act = enemy.current_action && enemy.current_action.item rescue nil
-      skills = [act] if act && skills.include?(act)
-      names = skills.map { |s| skill_label(s) }.uniq
-      text = names.empty? ? windup :
-             "#{windup}: #{names.first(2).join(' / ')}#{names.size > 2 ? " +#{names.size - 2}" : ''}"
-      return [text, WINDUP_COLOR]
+      key = [enemy.enemy_id, state_id, act ? act.id : 0]
+      return @texts[key] ||= windup_text(enemy, state_id, windup, act)
     end
     nil
+  end
+
+  def self.windup_text(enemy, state_id, windup, act)
+    skills = enemy.enemy.actions.select { |a|
+      a.condition_type == 4 && a.condition_param1 == state_id
+    }.map { |a| $data_skills[a.skill_id] }.compact
+    # If it has already picked its move, show exactly that one.
+    skills = [act] if act && skills.include?(act)
+    names = skills.map { |s| skill_label(s) }.uniq
+    text = names.empty? ? windup :
+           "#{windup}: #{names.first(2).join(' / ')}#{names.size > 2 ? " +#{names.size - 2}" : ''}"
+    [text, WINDUP_COLOR]
   end
 end
 

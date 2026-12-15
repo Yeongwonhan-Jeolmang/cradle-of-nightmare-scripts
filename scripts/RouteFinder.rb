@@ -3400,6 +3400,28 @@ module RouteFinder
     adj
   end
 
+  # Every condition any door depends on, once each, and whether each holds
+  # right now. Much cheaper than building the doors again, so it's used to
+  # tell whether anything that opens or closes a door has changed.
+  def self.door_conds
+    @door_conds ||= begin
+      all = []
+      DOORS.each { |_, _, _, _, pages| pages.each { |pc, trs| all.concat(pc); trs.each { |_, cc, _| all.concat(cc) } } }
+      all.uniq
+    end
+  end
+
+  def self.door_state
+    door_conds.map { |c| met?(c) }
+  end
+
+  # The doors, built again only when one of their conditions has changed.
+  def self.links_now
+    st = door_state
+    @links = [st, links] unless @links && @links[0] == st
+    @links[1]
+  end
+
   # Cheapest ways out from the given rooms: open doors cost 1, locked 100.
   # Rooms are taken cheapest first from buckets of equal cost, so a search
   # touches each door once. With a target it stops as soon as it's reached.
@@ -3500,19 +3522,24 @@ module RouteFinder
     if @point && @point[0] == room
       age = now - @point[3]
       return @point[2] if age < 600 && (@point[1] == version || age < 60)
+      # Switches change all the time in this game; most don't touch a door.
+      if age < 600 && (ds = door_state) == @point[4]
+        @point[1] = version
+        return @point[2]
+      end
     end
     pt = nil
     if $game_map.map_id == g[0]
       self.guide = nil            # arrived
     elsif here
-      st = steps(search({ here => 0 }, links, g[0]), g[0])
+      st = steps(search({ here => 0 }, links_now, g[0]), g[0])
       if st && st[0][1]
         ev, x, y = st[0][1]
         e = $game_map.events[ev]
         pt = e ? [e.x, e.y] : [x, y]
       end
     end
-    @point = [room, version, pt, now]
+    @point = [room, version, pt, now, ds || door_state]
     pt
   end
 
@@ -3550,7 +3577,7 @@ class Scene_RouteFinder < Scene_TrackerBase
   RED = Color.new(255, 140, 120)
 
   def start
-    @adj = RouteFinder.links
+    @adj = RouteFinder.links_now
     @from_here = RouteFinder.here ? RouteFinder.search({ RouteFinder.here => 0 }, @adj) : nil
     @baskets = RouteFinder.open_baskets
     @from_basket = RouteFinder.search(Hash[@baskets.map { |b| [b[2], 0] }], @adj)

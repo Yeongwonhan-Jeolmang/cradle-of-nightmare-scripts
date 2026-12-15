@@ -63,6 +63,8 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/trackers2_test.rb` | Questline Tracker, Ally Finder, Collection Tracker, Map Secrets |
 | `emu/logic_test.rb` | Auto-Lantern, Freeze Enemies and Boss Tracker on raw game data |
 | `emu/newmods_test.rb` | Message Backlog, Route Finder and Bestiary |
+| `emu/sweep_test.rb` | Performance sweep: Route Finder arrow, Charge Warning labels, Boss Tracker list, Backlog blocking other hotkeys |
+| `emu/anysanity_test.rb` | Any-Sanity Encounters (skipped if `AnySanityEncounters.rb` isn't in the mods folder) |
 
 ## Screenshots
 
@@ -105,3 +107,13 @@ from your game folder (through `map_export.rb` and `render_map.py`).
 
 `data/worldmap.json` (rooms, areas, connections and baskets) is used by
 `where.rb`, `sources.rb` and the tools above for English room names.
+
+## Checks and benchmarks
+
+| Command | What it does |
+|---|---|
+| `ruby tools/check_ruby19.rb` | Finds syntax and methods the game's Ruby (1.9.2) doesn't have; the tests run on modern Ruby and won't catch them |
+| `ruby tools/check_pack.rb` | Is every mod inside `..\Scripts.rvdata2` the same as its .rb file (a pack not rebuilt after a change installs the old script) |
+| `ruby tools/sync_shared_ui.rb` | Are the copies of the shared tracker window code the same in every script (`--write` copies the first one into the others) |
+| `ruby emu/bench_map.rb` (and `--none`) | Time per map frame with all mods, and with none for comparison |
+| `ruby emu/bench_screens.rb` | How much every mod screen draws when it opens, changes tab and moves the cursor |

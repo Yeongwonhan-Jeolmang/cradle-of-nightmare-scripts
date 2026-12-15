@@ -398,9 +398,18 @@ class Scene_Map < Scene_Base
     @backlog_window = Window_MessageBacklog.new
   end
 
+  # Other mods' screens whose hotkeys are ignored while the log is open
+  # (otherwise a key pressed while reading opens that screen and the log
+  # is thrown away).
+  BACKLOG_BLOCKS = %w[ModMenu RouteFinder Bestiary BossTracker QuestlineTracker CollectionTracker AllyFinder MapSecrets EndingTracker FangYuTracker ItemGiver SoulEditor BasketTeleport]
+
   def backlog_overlay_update
     Graphics.update
     Input.update
+    BACKLOG_BLOCKS.each do |n|
+      m = Object.const_defined?(n) ? Object.const_get(n) : nil
+      m.clear_request if m.respond_to?(:clear_request)
+    end
     @backlog_window.update
     if @backlog_window.handle_input
       @backlog_window.dispose
