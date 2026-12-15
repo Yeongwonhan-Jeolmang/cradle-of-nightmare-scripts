@@ -166,4 +166,22 @@ check "with 'show unfought' on, the rest are listed greyed out", bs.rows.any? { 
 ModSettings.set_opt(Bestiary, :SHOW_UNSEEN, false) rescue nil
 all_ok = Bestiary::ENEMIES.all? { |e| bs.detail([e[0], nil, nil, e]).size > 8 rescue false }
 check "every enemy's page builds", all_ok
+# Long lists and pages draw only what's on screen (no stutter on the Rooms tab)
+SceneManager.call(Scene_RouteFinder); rf = SceneManager.scene; rf.start
+rf.instance_variable_set(:@tab, 1); rf.reload
+lst = rf.instance_variable_get(:@list); txt = rf.instance_variable_get(:@text)
+check "Rooms list bitmap is window-sized, not one row per room", lst.contents.height <= lst.height && lst.item_max > 300
+lst.select(300); lst.update_cursor rescue nil; lst.ensure_cursor_visible
+check "moving far down the list scrolls it to keep the cursor in view", lst.top_row > 250 && lst.top_row <= 300 && lst.item_rect(300).y >= 0 && lst.item_rect(300).y < lst.contents.height
+rf.update_detail
+pg = txt.instance_variable_get(:@lines).size
+check "route page bitmap is window-sized and can be scrolled", txt.contents.height <= txt.height && (pg <= txt.visible_lines || (txt.scroll(1); txt.top > 0))
+a = rf.detail(lst.current_row); check "a page already built is reused", rf.detail(lst.current_row).equal?(a)
+$held_key = true
+class << Input; alias nm_press? press?; def press?(k); $held_key && (k == :DOWN) ? true : nm_press?(k); end; end
+25.times { rf.update rescue nil }
+before = rf.instance_variable_get(:@last); lst.select(301); rf.update
+check "while Down is held the page waits for the cursor to stop", rf.instance_variable_get(:@last) == before
+$held_key = false; rf.update
+check "and shows it as soon as the key is let go", rf.instance_variable_get(:@last) == 301
 finish

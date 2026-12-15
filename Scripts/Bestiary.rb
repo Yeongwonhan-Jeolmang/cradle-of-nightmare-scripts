@@ -269,6 +269,130 @@ end
 
 
 #==============================================================================
+# ** Faster list and page for long screens (Route Finder, Bestiary)
+#------------------------------------------------------------------------------
+#  Same look as the tracker windows above, but only the rows and lines that
+#  are on screen are drawn, so a list of 400 rooms or a 60-line route opens
+#  and scrolls without a pause. Shared by the mods that use it: the first
+#  one loaded defines it.
+#==============================================================================
+unless defined?(Window_FastList)
+  class Window_FastList < Window_TrackerList
+    def contents_height; height - standard_padding * 2; end
+    def top_row; @vtop || 0; end
+
+    def top_row=(row)
+      row = [[row, row_max - 1].min, 0].max
+      return if row == top_row
+      @vtop = row
+      refresh
+    end
+
+    def item_rect(index)
+      r = super
+      r.y -= top_row * item_height
+      r
+    end
+
+    # Only the rows that fit in the window (plus one partly shown).
+    def draw_all_items
+      first = top_row
+      last = [first + page_row_max, item_max - 1].min
+      (first..last).each { |i| draw_item(i) }
+    end
+
+    def rows=(r)
+      @vtop = 0
+      super
+    end
+  end
+
+  class Window_FastText < Window_TrackerText
+    attr_accessor :on_refresh   # called after each redraw (the Bestiary draws its picture there)
+    def top; @top || 0; end
+    def contents_height; height - standard_padding * 2; end
+    def visible_lines; contents_height / LH + 1; end
+
+    # Same wrapping as before, but a line that fits is measured once.
+    def set(lines)
+      b = contents
+      @lines = []
+      lines.each do |indent, mark, text, color|
+        x = indent * 16 + (mark == true || mark == false ? 18 : 0)
+        b.font.size = mark == :head ? 18 : 16
+        w = contents_width - x - 4
+        parts = text.to_s.empty? || b.text_size(text.to_s).width <= w ? [text.to_s] : ModTrackerUI.wrap(text, w, b)
+        parts.each_with_index do |t, i|
+          @lines << [indent, i == 0 ? mark : (mark == :head ? :head : nil), t, color, x]
+        end
+      end
+      @top = 0
+      refresh
+    end
+
+    def refresh
+      contents.clear
+      shown = @lines[@top || 0, visible_lines] || []
+      shown.each_with_index do |(indent, mark, text, color, x), i|
+        y = i * LH
+        contents.font.size = mark == :head ? 18 : 16
+        if mark == :head
+          change_color(system_color)
+          draw_text(indent * 16, y, contents_width, LH, text)
+          next
+        end
+        if mark == true || mark == false
+          change_color(mark ? ModTrackerUI::DONE : normal_color)
+          draw_text(indent * 16, y, 18, LH, mark ? "●" : "○")
+        end
+        change_color(color || (mark == true ? ModTrackerUI::DONE : normal_color))
+        draw_text(x, y, contents_width - x, LH, text)
+      end
+      change_color(normal_color)
+      @on_refresh.call if @on_refresh
+    end
+
+    def scroll(d)
+      max = [@lines.size - visible_lines + 1, 0].max
+      t = [[(@top || 0) + d * 4, 0].max, max].min
+      return if t == @top
+      @top = t
+      refresh
+    end
+  end
+
+  # For a tracker screen: use the two windows above, and while Up/Down is
+  # held, wait for the cursor to stop before building the right-hand page.
+  module ModFastScene
+    def start
+      Scene_MenuBase.instance_method(:start).bind(self).call
+      @tab = 0
+      @header = Window_TrackerHeader.new
+      y = @header.height
+      @list = Window_FastList.new(0, y, self.class::LIST_W, Graphics.height - y)
+      @text = Window_FastText.new(self.class::LIST_W, y, Graphics.width - self.class::LIST_W, Graphics.height - y)
+      @list.set_handler(:cancel, method(:return_scene))
+      @list.set_handler(:ok, method(:on_list_ok))
+      @list.activate
+      fast_windows_ready if respond_to?(:fast_windows_ready)
+      reload
+    end
+
+    def update
+      @held = Input.press?(:UP) || Input.press?(:DOWN) ? (@held || 0) + 1 : 0
+      super
+    end
+
+    # A single press shows the page at once; only a held key (auto-repeat)
+    # waits for the cursor to stop.
+    def update_detail
+      return if @last && @list.index != @last && (@held || 0) > 20
+      super
+    end
+  end
+end
+
+#==============================================================================
 # ** Bestiary: the enemies, read from the game's data (generated)
 #==============================================================================
 module Bestiary
@@ -1061,6 +1185,7 @@ end
 # ** The book
 #==============================================================================
 class Scene_Bestiary < Scene_TrackerBase
+  include ModFastScene
   PIC_H = 140   # height kept for the enemy's picture (7 lines)
 
   def title; "Bestiary"; end
@@ -1091,6 +1216,10 @@ class Scene_Bestiary < Scene_TrackerBase
   def detail(r)
     e = r[3]
     return [] unless e
+    (@pages ||= {})[e[0]] ||= build_detail(e)
+  end
+
+  def build_detail(e)
     name, boss, region, drops, vars = e
     seen = Bestiary.seen?(e)
     l = []
@@ -1146,12 +1275,10 @@ class Scene_Bestiary < Scene_TrackerBase
     @resist[id] = (Bestiary.resist_rows(Game_Enemy.new(0, id)) rescue nil)
   end
 
-  # The enemy's battle picture at the top of the page.
-  def update_detail
-    super
-    r = @list.current_row
-    e = r && r[3]
-    draw_picture(e) if e
+  # The enemy's battle picture at the top of the page, drawn again whenever
+  # the page is redrawn (it scrolls with the text).
+  def fast_windows_ready
+    @text.on_refresh = proc { r = @list.current_row; draw_picture(r[3]) if r && r[3] }
   end
 
   def draw_picture(e)
@@ -1164,7 +1291,8 @@ class Scene_Bestiary < Scene_TrackerBase
     s = [[PIC_H.to_f / bmp.height, box_w.to_f / bmp.width].min, 1.0].min
     w = (bmp.width * s).round
     h = (bmp.height * s).round
-    dest = Rect.new((box_w - w) / 2, (PIC_H - h) / 2, w, h)
+    dest = Rect.new((box_w - w) / 2, (PIC_H - h) / 2 - @text.top * Window_TrackerText::LH, w, h)
+    return if dest.y + h <= 0
     opacity = Bestiary.seen?(e) ? 255 : 60
     @text.contents.stretch_blt(dest, bmp, bmp.rect, opacity)
   end

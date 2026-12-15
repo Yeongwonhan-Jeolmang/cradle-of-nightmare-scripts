@@ -274,6 +274,130 @@ end
 
 
 #==============================================================================
+# ** Faster list and page for long screens (Route Finder, Bestiary)
+#------------------------------------------------------------------------------
+#  Same look as the tracker windows above, but only the rows and lines that
+#  are on screen are drawn, so a list of 400 rooms or a 60-line route opens
+#  and scrolls without a pause. Shared by the mods that use it: the first
+#  one loaded defines it.
+#==============================================================================
+unless defined?(Window_FastList)
+  class Window_FastList < Window_TrackerList
+    def contents_height; height - standard_padding * 2; end
+    def top_row; @vtop || 0; end
+
+    def top_row=(row)
+      row = [[row, row_max - 1].min, 0].max
+      return if row == top_row
+      @vtop = row
+      refresh
+    end
+
+    def item_rect(index)
+      r = super
+      r.y -= top_row * item_height
+      r
+    end
+
+    # Only the rows that fit in the window (plus one partly shown).
+    def draw_all_items
+      first = top_row
+      last = [first + page_row_max, item_max - 1].min
+      (first..last).each { |i| draw_item(i) }
+    end
+
+    def rows=(r)
+      @vtop = 0
+      super
+    end
+  end
+
+  class Window_FastText < Window_TrackerText
+    attr_accessor :on_refresh   # called after each redraw (the Bestiary draws its picture there)
+    def top; @top || 0; end
+    def contents_height; height - standard_padding * 2; end
+    def visible_lines; contents_height / LH + 1; end
+
+    # Same wrapping as before, but a line that fits is measured once.
+    def set(lines)
+      b = contents
+      @lines = []
+      lines.each do |indent, mark, text, color|
+        x = indent * 16 + (mark == true || mark == false ? 18 : 0)
+        b.font.size = mark == :head ? 18 : 16
+        w = contents_width - x - 4
+        parts = text.to_s.empty? || b.text_size(text.to_s).width <= w ? [text.to_s] : ModTrackerUI.wrap(text, w, b)
+        parts.each_with_index do |t, i|
+          @lines << [indent, i == 0 ? mark : (mark == :head ? :head : nil), t, color, x]
+        end
+      end
+      @top = 0
+      refresh
+    end
+
+    def refresh
+      contents.clear
+      shown = @lines[@top || 0, visible_lines] || []
+      shown.each_with_index do |(indent, mark, text, color, x), i|
+        y = i * LH
+        contents.font.size = mark == :head ? 18 : 16
+        if mark == :head
+          change_color(system_color)
+          draw_text(indent * 16, y, contents_width, LH, text)
+          next
+        end
+        if mark == true || mark == false
+          change_color(mark ? ModTrackerUI::DONE : normal_color)
+          draw_text(indent * 16, y, 18, LH, mark ? "●" : "○")
+        end
+        change_color(color || (mark == true ? ModTrackerUI::DONE : normal_color))
+        draw_text(x, y, contents_width - x, LH, text)
+      end
+      change_color(normal_color)
+      @on_refresh.call if @on_refresh
+    end
+
+    def scroll(d)
+      max = [@lines.size - visible_lines + 1, 0].max
+      t = [[(@top || 0) + d * 4, 0].max, max].min
+      return if t == @top
+      @top = t
+      refresh
+    end
+  end
+
+  # For a tracker screen: use the two windows above, and while Up/Down is
+  # held, wait for the cursor to stop before building the right-hand page.
+  module ModFastScene
+    def start
+      Scene_MenuBase.instance_method(:start).bind(self).call
+      @tab = 0
+      @header = Window_TrackerHeader.new
+      y = @header.height
+      @list = Window_FastList.new(0, y, self.class::LIST_W, Graphics.height - y)
+      @text = Window_FastText.new(self.class::LIST_W, y, Graphics.width - self.class::LIST_W, Graphics.height - y)
+      @list.set_handler(:cancel, method(:return_scene))
+      @list.set_handler(:ok, method(:on_list_ok))
+      @list.activate
+      fast_windows_ready if respond_to?(:fast_windows_ready)
+      reload
+    end
+
+    def update
+      @held = Input.press?(:UP) || Input.press?(:DOWN) ? (@held || 0) + 1 : 0
+      super
+    end
+
+    # A single press shows the page at once; only a held key (auto-repeat)
+    # waits for the cursor to stop.
+    def update_detail
+      return if @last && @list.index != @last && (@held || 0) > 20
+      super
+    end
+  end
+end
+
+#==============================================================================
 # ** RouteFinder: the doors, read from the game's events (generated)
 #==============================================================================
 module RouteFinder
@@ -3422,6 +3546,7 @@ end
 # ** The screen
 #==============================================================================
 class Scene_RouteFinder < Scene_TrackerBase
+  include ModFastScene
   RED = Color.new(255, 140, 120)
 
   def start
@@ -3472,8 +3597,13 @@ class Scene_RouteFinder < Scene_TrackerBase
     out
   end
 
+  # Each target's page is worked out once per visit to the screen.
   def detail(r)
     return [] if r[1] == :head
+    (@pages ||= {})[r[3]] ||= build_detail(r)
+  end
+
+  def build_detail(r)
     kind, m, name, extra = r[3]
     l = []
     l << [0, :head, name]
@@ -3554,6 +3684,7 @@ class Scene_RouteFinder < Scene_TrackerBase
       RouteFinder.guide = [m, name]
       Sound.play_ok
     end
+    @pages = {}   # the "being guided" line changed
     i = @list.index
     reload
     @list.select(i)
