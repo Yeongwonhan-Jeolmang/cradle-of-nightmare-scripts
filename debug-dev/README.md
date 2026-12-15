@@ -53,6 +53,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/godmode_electro_test.rb` | God Mode vs. the Corridor electrocution |
 | `emu/meters_test.rb` | God Mode vs. the Horror, Blight and Stumble bars and leech jars |
 | `emu/mimic_test.rb` | God Mode vs. mimic grabs |
+| `emu/insect_trap_test.rb` | God Mode vs. the lightning trap on the Floor of Bone-Bound Insects |
 | `emu/charge_layout_test.rb` | Charge Warning labels: drawn on top, on screen, not on each other or on menus |
 | `emu/soul_test.rb` | Soul Editor |
 | `emu/souls_giver_test.rb` | Item Giver's boss-soul setting |
@@ -61,6 +62,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/madness_test.rb` | Boss Tracker hiding the after-madness bosses |
 | `emu/trackers2_test.rb` | Questline Tracker, Ally Finder, Collection Tracker, Map Secrets |
 | `emu/logic_test.rb` | Auto-Lantern, Freeze Enemies and Boss Tracker on raw game data |
+| `emu/newmods_test.rb` | Message Backlog, Route Finder and Bestiary |
 
 ## Screenshots
 
@@ -76,6 +78,7 @@ python render_ui.py ..\out\ui_fang.json ..\out\fang.png
 
 Any test can do the same: call `dump_windows(File.join(Cfg::OUT, 'name.json'), 'map')`
 after building a screen, then render that file.
+`ui_newmods.rb` does this for the Message Backlog, Route Finder and Bestiary (`SCENE` = `backlog`, `route`, `route_rooms` or `bestiary`).
 
 ## Data tools
 
@@ -87,6 +90,7 @@ Used to find switches, variables, item sources and so on. Output goes to `out\`.
 | `ruby tools/trace.rb V73 S76 I253` | Everywhere a variable (V), switch (S) or item (I) is set, checked or gates an event page |
 | `ruby tools/where.rb 137 175` | A map's name, area and nearest flower baskets |
 | `ruby tools/sources.rb` then `ruby tools/gen_collection.rb` | Where every item comes from, and the Collection Tracker's data block |
+| `ruby tools/gen_routes.rb` then `ruby tools/gen_bestiary.rb` | Rebuild the Route Finder's doors and the Bestiary's enemies from the game data and write them into those scripts (`--no-write`: only to `out\`) |
 | `bash tools/evc.sh 136 105` | One event, compact (needs `events.txt`; bash only, e.g. Git Bash) |
 | `ruby tools/patch2.rb <in> <out> "Slot" file.rb ...` | Build a Scripts.rvdata2 with scripts inserted above Main |
 | `ruby tools/replace_slot.rb <in> <out> "Slot" file.rb ...` | Replace scripts in their existing slots, keeping the load order (for updating `Scripts.rvdata2`) |

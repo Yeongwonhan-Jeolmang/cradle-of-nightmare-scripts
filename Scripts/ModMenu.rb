@@ -13,7 +13,8 @@
 #      F4 Stealth, F7 God Mode, F8 One-Hit Kill, F11 Teleport, Shift+F3
 #      Boss Tracker, Shift+F4 Freeze Enemies, Shift+F7 Ending Tracker,
 #      Shift+F8 Fang Yu Tracker, Shift+F11 Soul Editor, J Questlines,
-#      I Collection, U Ally Finder, H Map Secrets).
+#      I Collection, U Ally Finder, H Map Secrets, L Message Backlog,
+#      R Route Finder, B Bestiary).
 #
 #  CONTROLS
 #      Enter       switch the selected mod on/off (or open it, for tools)
@@ -236,7 +237,7 @@ module ModMenu
       bool(m, :SHOW_HITS_TAKEN, "Include hits you take", "Also list damage the party takes."),
       cycle(m, :LINES, "Hits shown", "How many recent hits to list.", { 4 => "4", 6 => "6", 8 => "8", 10 => "10" })] end
 
-    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11, Shift+F3/F4/F7/F8/F11, J I U H).",
+    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11, Shift+F3/F4/F7/F8/F11, J I U H L R B).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
 
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
@@ -319,6 +320,35 @@ module ModMenu
                      lambda { SceneManager.goto(Scene_MapSecrets); true })
     else
       missing(l, "Map Secrets", "MapSecrets")
+    end
+
+    if mod(:MessageBacklog) && defined?(Scene_MessageBacklog)
+      mb = mod(:MessageBacklog)
+      l << Entry.new("Message Backlog", "Read back recent dialogue (L on the map, even mid-conversation).", nil, nil,
+                     [bool(mb, :ENABLED, "Record dialogue", "Keep new messages in the log."),
+                      bool(mb, :LOG_BATTLE, "Battle messages", "Also keep messages shown during battles."),
+                      bool(mb, :SHOW_FACES, "Faces", "Show the speaker's face picture next to their lines.")].compact,
+                     lambda { SceneManager.goto(Scene_MessageBacklog); true })
+    else
+      missing(l, "Message Backlog", "MessageBacklog")
+    end
+
+    if mod(:RouteFinder) && defined?(Scene_RouteFinder)
+      rf = mod(:RouteFinder)
+      l << Entry.new("Route Finder", "The way to any boss, room or flower basket, room by room.", nil, nil,
+                     [bool(rf, :SHOW_ARROW, "Guide arrow", "Enter puts an arrow over the next door until you arrive.")].compact,
+                     lambda { SceneManager.goto(Scene_RouteFinder); true })
+    else
+      missing(l, "Route Finder", "RouteFinder")
+    end
+
+    if mod(:Bestiary) && defined?(Scene_Bestiary)
+      be = mod(:Bestiary)
+      l << Entry.new("Bestiary", "Enemies you've fought: HP, weaknesses, drops and where they are.", nil, nil,
+                     [bool(be, :SHOW_UNSEEN, "Show unfought", "Also list enemies you haven't fought yet (greyed out).")].compact,
+                     lambda { SceneManager.goto(Scene_Bestiary); true })
+    else
+      missing(l, "Bestiary", "Bestiary")
     end
     l
   end

@@ -4,12 +4,12 @@
 ARGV.replace(%w[GodMode AutoLantern ModMenu].map { |m| File.join(ENV['CON_MODS'] || File.expand_path('../Scripts', __dir__), "#{m}.rb") }) if ARGV.empty?
 require_relative 'harness'
 ents = ModMenu.entries
-check "all 27 entries listed even when partly installed", ents.size == 27
+check "all 30 entries listed even when partly installed", ents.size == 30
 miss = ents.reject(&:available?)
 check "missing ones are the uninstalled mods", miss.map(&:missing).sort ==
   %w[AllyFinder BasketTeleport BossTracker ChargeWarning CollectionTracker DamageLog EndingTracker EnemyHPDisplay EnemyWeakness FangYuTracker
      FreeCosts FreeSkills FreezeEnemies InfiniteFlasks InfiniteItems ItemGiver KeepSouls MapSecrets NoSanityLoss OneHitKill
-     QuestlineTracker SoulEditor SpellMemory StealthMode].map { |n| n + ".rb" }.sort
+     QuestlineTracker SoulEditor SpellMemory StealthMode MessageBacklog RouteFinder Bestiary].map { |n| n + ".rb" }.sort
 check "installed GodMode/AutoLantern available", %w[God\ Mode Auto-Lantern].all? { |l| ents.find { |e| e.label == l }.available? }
 File.delete('ModToggles.dat') if File.exist?('ModToggles.dat')
 sc = Scene_ModMenu.new; SceneManager.instance_variable_set(:@scene, sc); sc.start

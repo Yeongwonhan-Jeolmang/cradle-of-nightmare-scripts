@@ -29,7 +29,7 @@ module Cfg
     ['Charge Warning', 'ChargeWarning'], ['Damage Log', 'DamageLog'], ['Ending Tracker', 'EndingTracker'],
     ['Fang Yu Tracker', 'FangYuTracker'], ['Soul Editor', 'SoulEditor'], ['Elevator Sound Fix', 'ElevatorSoundFix'],
     ['Questline Tracker', 'QuestlineTracker'], ['Collection Tracker', 'CollectionTracker'], ['Ally Finder', 'AllyFinder'],
-    ['Map Secrets', 'MapSecrets'], ['Mod Menu', 'ModMenu'],
+    ['Map Secrets', 'MapSecrets'], ['Message Backlog', 'MessageBacklog'], ['Route Finder', 'RouteFinder'], ['Bestiary', 'Bestiary'], ['Mod Menu', 'ModMenu'],
   ]
   SLOT_NAMES = SLOTS.map(&:first)
 

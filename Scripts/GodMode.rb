@@ -21,8 +21,10 @@
 #    BLOCK_SCRIPTED_DEATHS also stops deaths that don't go through HP:
 #    traps, headshots, mimic chests, electric shocks and the Horror meter.
 #    It also stops the max-Horror stagger and trap loops like the
-#    Corridor's electricity. Some story events kill you on purpose, so
-#    it's off unless you turn it on.
+#    Corridor's electricity. A trap that throws you off a ledge first
+#    (the lightning on the Floor of Bone-Bound Insects) puts you back
+#    where you stood. Some story events kill you on purpose, so it's off
+#    unless you turn it on.
 #
 #  CONTROLS
 #    Press F7 anywhere to switch it on or off. A banner shows GOD MODE
@@ -296,8 +298,43 @@ module GodMode
       $game_switches[88]  = true   # ●宝箱怪通用4
     end
     $game_variables[89] = 0 if $game_variables[89] < 3   # Mass Disposal Area chase (as death does)
+    rescue_player
     screen = $game_party.in_battle ? $game_troop.screen : $game_map.screen
     screen.start_fadein(30) if screen.brightness < 255
+  end
+
+  # Some traps play a fall before the death call: the player is made
+  # see-through, walked off the ledge and faded out (e.g. the lightning on
+  # the Floor of Bone-Bound Insects). With the death blocked you'd be left
+  # invisible inside the wall, so put them back where they last stood.
+  # [map id, x, y, direction] of the last tile you stood on yourself.
+  @safe_spot = nil
+  def self.remember_spot(p)
+    seen = p.instance_variable_get(:@origin_opacity) || p.opacity   # stealth dims the opacity, not this
+    return if p.move_route_forcing || p.moving? || seen < 255 || p.instance_variable_get(:@through)
+    s = @safe_spot
+    return if s && s[0] == $game_map.map_id && s[1] == p.x && s[2] == p.y
+    return unless [2, 4, 6, 8].any? { |d| $game_map.passable?(p.x, p.y, d) }
+    @safe_spot = [$game_map.map_id, p.x, p.y, p.direction]
+  end
+
+  def self.stranded?(p)
+    p.opacity == 0 || p.instance_variable_get(:@origin_opacity) == 0 || !$game_map.valid?(p.x, p.y) || [2, 4, 6, 8].none? { |d| $game_map.passable?(p.x, p.y, d) }
+  end
+
+  def self.rescue_player
+    p = $game_player; s = @safe_spot
+    return unless p && $game_map && s && s[0] == $game_map.map_id && !$game_party.in_battle
+    return unless stranded?(p)
+    p.send(:restore_move_route) if p.move_route_forcing
+    p.instance_variable_set(:@through, false)
+    p.instance_variable_set(:@direction_fix, false)
+    p.opacity = 255
+    # the game's symbol-encounter script copies this back into the opacity
+    # every frame; the fall route set it to 0
+    p.instance_variable_set(:@origin_opacity, 255) if p.instance_variable_defined?(:@origin_opacity)
+    p.moveto(s[1], s[2])
+    p.set_direction(s[3])
   end
 end
 
@@ -543,6 +580,17 @@ module GodModeBanner
     @timer -= 1
     @sprite.opacity = [255, @timer * 9].min
     @sprite.visible = @timer > 0
+  end
+end
+
+#==============================================================================
+# ** Game_Player - remember the last tile you stood on (see rescue_player)
+#==============================================================================
+class Game_Player < Game_Character
+  alias godmode_player_update update
+  def update
+    godmode_player_update
+    GodMode.remember_spot(self) if GodMode.enabled?
   end
 end
 

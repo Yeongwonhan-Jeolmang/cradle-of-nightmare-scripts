@@ -62,7 +62,8 @@ def draw_window(scr, w, bitmaps):
         if w.get('copacity', 255) < 255:
             cont = with_alpha(cont, w['copacity'])
         clip = Image.new('RGBA', (inner[2] - inner[0], inner[3] - inner[1]), (0, 0, 0, 0))
-        clip.alpha_composite(cont, (-w['ox'], -w['oy']) if False else (0, 0), (w['ox'], w['oy']) if (w['ox'] or w['oy']) else (0, 0))
+        ox, oy = max(0, min(w['ox'], cont.size[0] - 1)), max(0, min(w['oy'], cont.size[1] - 1))
+        clip.alpha_composite(cont, (0, 0), (ox, oy) if (ox or oy) else (0, 0))
         layer.alpha_composite(clip, (pad, pad))
     scr.alpha_composite(layer, (x, y))
 

@@ -84,7 +84,7 @@ def paint(bitmaps, b):
             canvas.alpha_composite(piece, (int(x), int(y)))
         elif k == 'sblt':
             _, dr, sid, sr, opa = op
-            src = src_image(bitmaps[sid])
+            src = src_image(bitmaps[sid]) if bitmaps[sid]['file'] else paint(bitmaps, bitmaps[sid])
             dx, dy, dw, dh = dr; sx, sy, sw, sh = sr
             if dw <= 0 or dh <= 0 or sw <= 0 or sh <= 0: continue
             piece = src.crop((sx, sy, sx + sw, sy + sh)).resize((int(dw), int(dh)), Image.BILINEAR)

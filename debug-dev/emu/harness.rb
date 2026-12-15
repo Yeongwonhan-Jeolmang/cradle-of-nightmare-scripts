@@ -51,6 +51,17 @@ FakeSprite = Struct.new(:x) do; def disposed?; false; end; def method_missing(*a
 $fake_set = Object.new; def $fake_set.add_sprite(ev); ev.instance_variable_set(:@sprite, FakeSprite.new(0)); end
 
 $fail = 0
+# Run a block in a separate process where the OS allows it (a real death
+# leaves the game mid-respawn, which would spill into the next case). On
+# Windows there's no fork, so it runs in place: tests put such cases last.
+def can_fork?; !ENV['CON_NO_FORK'] && !Gem.win_platform? && Process.respond_to?(:fork); end
+def isolated
+  return yield unless can_fork?
+  rd, wr = IO.pipe
+  pid = fork { rd.close; wr.write(Marshal.dump(yield)); wr.close; $stdout.flush; exit!(0) }
+  wr.close; r = Marshal.load(rd.read); Process.wait(pid); r
+end
+
 def check(name, cond); puts "  #{cond ? 'PASS' : 'FAIL'}  #{name}"; $fail += 1 unless cond; end
 # A key press on the map (the screen hotkeys only count while the map is up).
 def press_vk(*vks); map_scene unless SceneManager.scene.is_a?(Scene_Map); press_here(*vks); end

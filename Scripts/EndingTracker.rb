@@ -10,7 +10,7 @@
 #
 #      Day    Fang Yu found, Miriam's Humanity, Primordial Humanity,
 #             Primordial Abyss, the meridians destroyed, Soul Sludge 100+
-#      Dusk   Fang Yu never found, 60+ battles won, Smoldering Petal |
+#      Dusk   Fang Yu never found, 60+ boss wins, Smoldering Petal |
 #             Fang Yu defeated, Soul Sludge 200+
 #      Night  the default: open whenever Dusk isn't
 #
@@ -143,7 +143,7 @@ module EndingTracker
   DUSK_FANG_DEAD = 287   # Smoldering Petal | Fang Yu defeated
   FANG_PROGRESS  = 121   # Fang Yu's questline progress
   SOUL_SLUDGE    = 297
-  BATTLES_WON    = 318   # +1 for every battle won
+  BATTLES_WON    = 318   # +1 for every boss win (bosses, invasions and other big fights, not regular enemies)
   ITEMS = [[306, "Miriam's Humanity", "White Plum Palace"],
            [309, "Primordial Humanity", "Control Room, Lunar Base (after Merry)"],
            [310, "Primordial Abyss", "Ancient Dark Gate Ruins (after Corpse Collector of the Abyss)"]]
@@ -180,7 +180,7 @@ module EndingTracker
 
     l << [0, :head, "Dusk" + (sw(DUSK_PERMIT) ? "  — unlocked" : dusk_ok ? "  — requirements met" : "")]
     l << [1, fang < 1, "Never found Fang Yu" + (fang >= 1 ? "  (you have — Dusk is closed)" : "")]
-    l << [1, won >= 60, "60 or more battles won  (now #{won})"]
+    l << [1, won >= 60, "60 or more boss wins  (now #{won})"]
     l << [1, sw(DUSK_FANG_DEAD), "Defeated Smoldering Petal | Fang Yu  (Further Down, ■■)"]
     l << [1, sludge >= 200, "Soul Sludge 200 or more  (now #{sludge})"]
     l << [1, nil, "Only possible while Day isn't unlocked.", Color.new(170, 170, 170)]
@@ -189,7 +189,7 @@ module EndingTracker
     l << [0, :head, "Night" + (sw(NIGHT_PERMIT) ? "  — unlocked" : "")]
     l << [1, !sw(DUSK_PERMIT), "Unlocked whenever Dusk isn't (the default ending)"]
     l << [0, nil, ""]
-    l << [0, nil, "Soul Sludge rises when you absorb souls and with every battle won.", Color.new(170, 170, 170)]
+    l << [0, nil, "Soul Sludge rises when you absorb souls and with every boss win.", Color.new(170, 170, 170)]
     l
   end
 
