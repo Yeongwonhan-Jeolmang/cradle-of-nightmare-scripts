@@ -23,6 +23,10 @@ end
 check "God Mode has 7 options", by['God Mode'].options.size == 7
 check "God Mode lists the No stumbling, horror and blight options", ["No stumbling", "No horror build-up", "No blight build-up"].all? { |l| by['God Mode'].options.any? { |x| x.label == l } }
 check "Enemy HP Display has 5 options", by['Enemy HP Display'].options.size == 5
+keys = { 'God Mode' => 'F7', 'One-Hit Kill' => 'F8', 'Stealth Mode' => 'F4', 'Freeze Enemies' => 'Shift+F4', 'Item Giver' => 'F3', 'Soul Editor' => 'Shift+F11', 'Flower Basket Teleport' => 'F11', 'Boss Tracker' => 'Shift+F3', 'Ending Tracker' => 'Shift+F7', 'Fang Yu Tracker' => 'Shift+F8', 'Questline Tracker' => 'J', 'Collection Tracker' => 'I', 'Ally Finder' => 'U', 'Map Secrets' => 'H', 'Message Backlog' => 'L', 'Route Finder' => 'R', 'Bestiary' => 'B' }
+wrong = keys.reject { |l, k| by[l] && by[l].key == k }.keys
+check "menu shows each mod's hotkey on its row#{wrong.empty? ? '' : " (wrong: #{wrong.join(', ')})"}", wrong.empty?
+check "mods without a hotkey show none", by['Auto-Lantern'].key.nil? && by['Hotkeys'].key.nil?
 
 puts "== Shared settings"
 check "Free Costs starts OFF", by['Free Costs'].get.call == false && !FreeCosts.opt(:ENABLED)

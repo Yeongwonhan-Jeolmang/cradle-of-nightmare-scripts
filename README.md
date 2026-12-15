@@ -162,7 +162,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does |
 |---|---|
-| [Mod Menu](Scripts/ModMenu.rb) · M | One screen to switch every installed mod and its options, and open the tools. Install it last. |
+| [Mod Menu](Scripts/ModMenu.rb) · M | One screen to switch every installed mod and its options, and open the tools. Shows each mod's hotkey. Install it last. |
 
 ---
 

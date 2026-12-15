@@ -98,8 +98,9 @@ module ModMenu
   #============================================================================
 
   # label, help, get, set, options, action, missing (file name when the
-  # script isn't installed: the entry is then greyed out and does nothing)
-  Entry  = Struct.new(:label, :help, :get, :set, :options, :action, :missing) do
+  # script isn't installed: the entry is then greyed out and does nothing),
+  # key (its hotkey as text, shown on its row)
+  Entry  = Struct.new(:label, :help, :get, :set, :options, :action, :missing, :key) do
     def available?; missing.nil?; end
   end
   # label, help, kind (:bool / :cycle), get, set, values {value => text}
@@ -112,7 +113,7 @@ module ModMenu
   # A greyed-out placeholder for a mod whose script isn't installed.
   # It has no get/set/action, so it can't change or save anything.
   def self.missing(list, label, name)
-    list << Entry.new(label, "Not installed: add Scripts/#{name}.rb above Mod Menu.",
+    list << Entry.new(label, "Not installed: add scripts/#{name}.rb above Mod Menu.",
                       nil, nil, [], nil, "#{name}.rb")
   end
 
@@ -162,6 +163,48 @@ module ModMenu
   end
 
   FORMATS = { :current_max => "1234/5000", :current => "1234", :percent => "25%" }
+
+  #--------------------------------------------------------------------------
+  # * Each mod's hotkey, shown on its row: [mod, setting, needs Shift].
+  #   Read from the mod's own setting, so a changed key shows as changed.
+  #--------------------------------------------------------------------------
+  HOTKEYS = {
+    "God Mode"               => [:GodMode,           :TOGGLE_KEY, false],
+    "One-Hit Kill"           => [:OneHitKill,        :TOGGLE_KEY, false],
+    "Stealth Mode"           => [:StealthMode,       :TOGGLE_KEY, false],
+    "Freeze Enemies"         => [:FreezeEnemies,     :TOGGLE_KEY, true],
+    "Item Giver"             => [:ItemGiver,         :OPEN_KEY,   false],
+    "Soul Editor"            => [:SoulEditor,        :OPEN_KEY,   true],
+    "Flower Basket Teleport" => [:BasketTeleport,    :OPEN_KEY,   false],
+    "Ending Tracker"         => [:EndingTracker,     :OPEN_KEY,   true],
+    "Fang Yu Tracker"        => [:FangYuTracker,     :OPEN_KEY,   true],
+    "Boss Tracker"           => [:BossTracker,       :OPEN_KEY,   true],
+    "Questline Tracker"      => [:QuestlineTracker,  :OPEN_KEY,   false],
+    "Ally Finder"            => [:AllyFinder,        :OPEN_KEY,   false],
+    "Collection Tracker"     => [:CollectionTracker, :OPEN_KEY,   false],
+    "Map Secrets"            => [:MapSecrets,        :OPEN_KEY,   false],
+    "Message Backlog"        => [:MessageBacklog,    :OPEN_KEY,   false],
+    "Route Finder"           => [:RouteFinder,       :OPEN_KEY,   false],
+    "Bestiary"               => [:Bestiary,          :OPEN_KEY,   false],
+  }
+
+  # A key as text: F1-F12, A-Z, 0-9, or the symbol's name (:F7).
+  def self.key_name(k)
+    return k.to_s if k.is_a?(Symbol)
+    return nil unless k.is_a?(Integer)
+    return "F#{k - 0x6F}" if k.between?(0x70, 0x7B)
+    return k.chr if k.between?(0x30, 0x39) || k.between?(0x41, 0x5A)
+    sprintf("key %02X", k)
+  end
+
+  def self.hotkey_text(label)
+    name, const, shift = HOTKEYS[label]
+    m = name && mod(name)
+    return nil unless m && m.const_defined?(const)
+    k = (m.respond_to?(:opt) ? m.opt(const) : m.const_get(const)) rescue m.const_get(const)
+    t = key_name(k)
+    t && (shift ? "Shift+" + t : t)
+  end
 
   def self.entries
     l = []
@@ -350,6 +393,7 @@ module ModMenu
     else
       missing(l, "Bestiary", "Bestiary")
     end
+    l.each { |e| e.key = hotkey_text(e.label) if e.available? }
     l
   end
 
@@ -445,8 +489,10 @@ class Window_ModMenu < Window_Command
     self.x = (Graphics.width - width) / 2
   end
 
-  def window_width;        420; end
+  def window_width;        500; end
   def visible_line_number; [[@entries.size, 1].max, 15].min; end   # scrolls past 15
+
+  KEY_RIGHT = 74   # the hotkey column ends this far from the right edge (before ON/OFF)
 
   def make_command_list
     @entries.each_with_index { |e, i| add_command(e.label, :entry, e.available?, i) }
@@ -468,6 +514,7 @@ class Window_ModMenu < Window_Command
     end
     change_color(normal_color)
     draw_text(rect, e.label)
+    draw_hotkey(rect, e.key) if e.key
     if e.action
       change_color(system_color)
       draw_text(rect, e.options.empty? ? "Open" : "Open ›", 2)
@@ -475,6 +522,16 @@ class Window_ModMenu < Window_Command
     else
       draw_state(rect, (e.get.call rescue false), :bool, nil, e.options.empty? ? "  " : " ›")
     end
+  end
+
+  # The hotkey, smaller and dimmed; fainter still while hotkeys are off.
+  def draw_hotkey(rect, key)
+    contents.font.size = 18
+    change_color(system_color, ModMenu.hotkeys?)
+    contents.font.color.alpha = ModMenu.hotkeys? ? 200 : 90
+    draw_text(rect.x, rect.y, rect.width - KEY_RIGHT, rect.height, key, 2)
+    contents.font.size = Font.default_size
+    change_color(normal_color)
   end
 
   def update_help
@@ -560,7 +617,7 @@ class Scene_ModMenu < Scene_MenuBase
     @help_window.y = Graphics.height - @help_window.height
     @title = Window_Base.new(0, 0, Graphics.width, 48)
     @title.draw_text(0, 0, @title.contents.width, @title.line_height,
-                     "Mod Menu    Enter: on/off    →: options    Esc: close", 1)
+                     "Mod Menu (M)    Enter: on/off    →: options    Esc: close", 1)
     @list = Window_ModMenu.new(ModMenu.entries)
     space = @help_window.y - @title.height
     @list.y = @title.height + [(space - @list.height) / 2, 0].max
@@ -595,7 +652,7 @@ class Scene_ModMenu < Scene_MenuBase
     else
       e.set.call(!(e.get.call rescue false))
       $game_map.need_refresh = true if $game_map
-      @list.redraw_current_item
+      e.label == "Hotkeys" ? @list.refresh : @list.redraw_current_item   # every row's key dims or brightens
       @list.activate
     end
   end
