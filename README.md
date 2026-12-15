@@ -46,8 +46,8 @@ The game ships without a project file, so make one:
 2. Scroll to the bottom of the list on the left. For each script you want:
    - right-click **Main** → **Insert**,
    - give the new slot a name (e.g. `God Mode`),
-   - open the matching file from [`Scripts/`](Scripts) and paste its whole contents into the slot.
-3. If you use [`ModMenu.rb`](Scripts/ModMenu.rb), make it the **last** slot, directly above **Main**.
+   - open the matching file from [`scripts/`](scripts) and paste its whole contents into the slot.
+3. If you use [`ModMenu.rb`](scripts/ModMenu.rb), make it the **last** slot, directly above **Main**.
 4. Click **OK**, save the project (Ctrl+S), and start the game from `Game.exe`.
 
 Order doesn't matter for the other scripts.
@@ -87,7 +87,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 ## Mod Menu
 
-[`ModMenu.rb`](Scripts/ModMenu.rb) adds one screen for every installed mod.
+[`ModMenu.rb`](scripts/ModMenu.rb) adds one screen for every installed mod.
 
 | Key | Action |
 |---|---|
@@ -107,62 +107,62 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Horror, Blight and Stumble bars never fill, so no horror stagger, no blight knock-back and no slipping or falling. | Block MP damage · Block TP damage · No horror build-up · No blight build-up · No stumbling · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity; a trap that throws you off a ledge first puts you back where you stood) · On/off banner |
-| [One-Hit Kill](Scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
-| [Keep Souls](Scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
-| [Free Skills](Scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |
-| [Free Costs](Scripts/FreeCosts.rb) | Shops, crafting and soul payments are free. | Free shops · Free crafting · Free soul costs in events |
-| [Infinite Items](Scripts/InfiniteItems.rb) | Items aren't used up. | Usable items · Ammo |
-| [Infinite Flasks](Scripts/InfiniteFlasks.rb) | Cordyceps flasks are never used up. | — |
-| [Spell Memory](Scripts/SpellMemory.rb) | Every learned spell is usable without memorizing it. | All spells in battle · Unlimited memory slots |
-| [No Sanity Loss](Scripts/NoSanityLoss.rb) | Sanity doesn't drop, except where the story depends on it. | From events & enemies · Spread Madness cost · Item costs |
+| [God Mode](scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Horror, Blight and Stumble bars never fill, so no horror stagger, no blight knock-back and no slipping or falling. | Block MP damage · Block TP damage · No horror build-up · No blight build-up · No stumbling · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity; a trap that throws you off a ledge first puts you back where you stood) · On/off banner |
+| [One-Hit Kill](scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
+| [Keep Souls](scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
+| [Free Skills](scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |
+| [Free Costs](scripts/FreeCosts.rb) | Shops, crafting and soul payments are free. | Free shops · Free crafting · Free soul costs in events |
+| [Infinite Items](scripts/InfiniteItems.rb) | Items aren't used up. | Usable items · Ammo |
+| [Infinite Flasks](scripts/InfiniteFlasks.rb) | Cordyceps flasks are never used up. | — |
+| [Spell Memory](scripts/SpellMemory.rb) | Every learned spell is usable without memorizing it. | All spells in battle · Unlimited memory slots |
+| [No Sanity Loss](scripts/NoSanityLoss.rb) | Sanity doesn't drop, except where the story depends on it. | From events & enemies · Spread Madness cost · Item costs |
 
 ### Exploring
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [Stealth Mode](Scripts/StealthMode.rb) · F4 | Enemies don't notice you (the game's own stealth, with no time limit). Tiles where the game always reveals you still do. Blood puddles don't stagger you or break stealth. | Game's sneaking state · Enemies can't bump into you · Ignore blood puddles · On/off banner |
-| [Freeze Enemies](Scripts/FreezeEnemies.rb) · Shift+F4 | Enemies on the map stop moving entirely. Walking into one still starts the fight; cutscenes still move them. | — |
-| [Auto-Lantern](Scripts/AutoLantern.rb) | In the 12 dark areas where the lantern works, fire-fearing enemies always flinch and can't start a fight. No lantern or D press needed. | Hide the flinch animation |
-| [Flower Basket Teleport](Scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. Runs the game's own fast-travel steps, so music, weather, overlays and the sanity display reset just as they would via the world map. | — |
-| [Item Giver](Scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Boss souls have their own tab (nothing in the story checks for them). Other story-critical and key items are excluded so they can't break the game. | Boss souls |
-| [Soul Editor](Scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 9,999,999. | — |
+| [Stealth Mode](scripts/StealthMode.rb) · F4 | Enemies don't notice you (the game's own stealth, with no time limit). Tiles where the game always reveals you still do. Blood puddles don't stagger you or break stealth. | Game's sneaking state · Enemies can't bump into you · Ignore blood puddles · On/off banner |
+| [Freeze Enemies](scripts/FreezeEnemies.rb) · Shift+F4 | Enemies on the map stop moving entirely. Walking into one still starts the fight; cutscenes still move them. | — |
+| [Auto-Lantern](scripts/AutoLantern.rb) | In the 12 dark areas where the lantern works, fire-fearing enemies always flinch and can't start a fight. No lantern or D press needed. | Hide the flinch animation |
+| [Flower Basket Teleport](scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. Runs the game's own fast-travel steps, so music, weather, overlays and the sanity display reset just as they would via the world map. | — |
+| [Item Giver](scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Boss souls have their own tab (nothing in the story checks for them). Other story-critical and key items are excluded so they can't break the game. | Boss souls |
+| [Soul Editor](scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 9,999,999. | — |
 
 ### Battle info
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [Enemy HP Display](Scripts/EnemyHPDisplay.rb) | HP numbers inside enemy HP bars and on the boss bar. Numbers shrink or shorten to fit; in boss fights the other bars move clear of the boss bar. | Number style · Boss bar number · Boss bar number style · Show bars the game hides · Keep clear of the boss bar |
-| [Enemy Weakness Display](Scripts/EnemyWeakness.rb) | While targeting, shows what the enemy is weak to, resists and is immune to, its physical/magic damage reduction, and its status immunities. | — |
-| [Charge Warning](Scripts/ChargeWarning.rb) | When an enemy winds up (gold action gauge), names the windup and the attack coming, e.g. *Powerful Windup: Gunfire Barrage*. | Also show spells being cast |
-| [Damage Log](Scripts/DamageLog.rb) | Lists your last hits: damage (★ = critical), skill, target, damage type, and the weakness/resistance multiplier the game applied. | Include hits you take · Hits shown (4/6/8/10) |
+| [Enemy HP Display](scripts/EnemyHPDisplay.rb) | HP numbers inside enemy HP bars and on the boss bar. Numbers shrink or shorten to fit; in boss fights the other bars move clear of the boss bar. | Number style · Boss bar number · Boss bar number style · Show bars the game hides · Keep clear of the boss bar |
+| [Enemy Weakness Display](scripts/EnemyWeakness.rb) | While targeting, shows what the enemy is weak to, resists and is immune to, its physical/magic damage reduction, and its status immunities. | — |
+| [Charge Warning](scripts/ChargeWarning.rb) | When an enemy winds up (gold action gauge), names the windup and the attack coming, e.g. *Powerful Windup: Gunfire Barrage*. | Also show spells being cast |
+| [Damage Log](scripts/DamageLog.rb) | Lists your last hits: damage (★ = critical), skill, target, damage type, and the weakness/resistance multiplier the game applied. | Include hits you take · Hits shown (4/6/8/10) |
 
 ### Trackers
 
 | Script | What it does |
 |---|---|
-| [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shows the soul each boss drops; press Enter on a boss to see its other drops (reward and battle drops with chances). Shift hides beaten bosses. Bosses that only appear after the madness spreads stay hidden until you beat the Fly Hospitaller (`HIDE_UNTIL_MADNESS` in the script turns this off). |
-| [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and boss-win count. |
-| [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. Tells you where to find the Reading List she needs before her questline moves on. |
-| [Questline Tracker](Scripts/QuestlineTracker.rb) · J | The side questlines (Charred Skeleton, Raggy Vagrant, Arboress Witch, the ratmen, Lonely Moongazer, Raven of the Blade, Union Gunblade, Song Ziniao, the white-haired boy, the blue-haired girl, the poet, Luo-Qian and Fang Yu): where each one is now, the next step, and a checklist. Also lists the other people you can meet and whether you've met them. |
-| [Collection Tracker](Scripts/CollectionTracker.rb) · I | Weapons, catalysts, armor sets, clothing, accessories, off-hand items, spells and key items: which ones you have, and where to get the rest. Left/Right changes tab. |
-| [Ally Finder](Scripts/AllyFinder.rb) · U | Every boss fight with a White Sign summon: the ally, whether you've unlocked them, and what's still needed if not. |
-| [Map Secrets](Scripts/MapSecrets.rb) · H | What's still waiting on the current map: unopened chests, items, bodies to search, hidden passages and people with something new to say, nearest first. Enter marks the spot with an arrow. |
-| [Route Finder](Scripts/RouteFinder.rb) · R | The way to any boss, room or flower basket, room by room, from where you are and from the nearest unlocked basket. Doors are read from the game's events and checked against your save, so locked ones are avoided or named (missing key, boss not beaten, shortcut not opened). Enter puts an arrow over the next door until you arrive. |
-| [Bestiary](Scripts/Bestiary.rb) · B | Every enemy you've fought: battle picture, HP, souls, weaknesses and resistances, drops with chances, the rooms it's fought in, and how many you've defeated. Bosses beaten before installing count. Left/Right switches between bosses and enemies. |
-| [Message Backlog](Scripts/MessageBacklog.rb) · L | Read back the last 300 messages, with the speaker's face and name and the choices you picked. Opens even in the middle of a conversation. Kept in your save. |
+| [Boss Tracker](scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shows the soul each boss drops; press Enter on a boss to see its other drops (reward and battle drops with chances). Shift hides beaten bosses. Bosses that only appear after the madness spreads stay hidden until you beat the Fly Hospitaller (`HIDE_UNTIL_MADNESS` in the script turns this off). |
+| [Ending Tracker](scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and boss-win count. |
+| [Fang Yu Tracker](scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. Tells you where to find the Reading List she needs before her questline moves on. |
+| [Questline Tracker](scripts/QuestlineTracker.rb) · J | The side questlines (Charred Skeleton, Raggy Vagrant, Arboress Witch, the ratmen, Lonely Moongazer, Raven of the Blade, Union Gunblade, Song Ziniao, the white-haired boy, the blue-haired girl, the poet, Luo-Qian and Fang Yu): where each one is now, the next step, and a checklist. Also lists the other people you can meet and whether you've met them. |
+| [Collection Tracker](scripts/CollectionTracker.rb) · I | Weapons, catalysts, armor sets, clothing, accessories, off-hand items, spells and key items: which ones you have, and where to get the rest. Left/Right changes tab. |
+| [Ally Finder](scripts/AllyFinder.rb) · U | Every boss fight with a White Sign summon: the ally, whether you've unlocked them, and what's still needed if not. |
+| [Map Secrets](scripts/MapSecrets.rb) · H | What's still waiting on the current map: unopened chests, items, bodies to search, hidden passages and people with something new to say, nearest first. Enter marks the spot with an arrow. |
+| [Route Finder](scripts/RouteFinder.rb) · R | The way to any boss, room or flower basket, room by room, from where you are and from the nearest unlocked basket. Doors are read from the game's events and checked against your save, so locked ones are avoided or named (missing key, boss not beaten, shortcut not opened). Enter puts an arrow over the next door until you arrive. |
+| [Bestiary](scripts/Bestiary.rb) · B | Every enemy you've fought: battle picture, HP, souls, weaknesses and resistances, drops with chances, the rooms it's fought in, and how many you've defeated. Bosses beaten before installing count. Left/Right switches between bosses and enemies. |
+| [Message Backlog](scripts/MessageBacklog.rb) · L | Read back the last 300 messages, with the speaker's face and name and the choices you picked. Opens even in the middle of a conversation. Kept in your save. |
 
 ### Bug fixes
 
 | Script | What it does |
 |---|---|
-| [Elevator Sound Fix](Scripts/ElevatorSoundFix.rb) | Fixes a bug in the game: two elevators (Basement Left Room going up, Specimen Tomb going down) never stop their rumbling sound, so it loops forever after the ride. Now it fades out when you arrive. No switch, since it only fixes a bug. |
+| [Elevator Sound Fix](scripts/ElevatorSoundFix.rb) | Fixes a bug in the game: two elevators (Basement Left Room going up, Specimen Tomb going down) never stop their rumbling sound, so it loops forever after the ride. Now it fades out when you arrive. No switch, since it only fixes a bug. |
 
 ### Mod Menu
 
 | Script | What it does |
 |---|---|
-| [Mod Menu](Scripts/ModMenu.rb) · M | One screen to switch every installed mod and its options, and open the tools. Shows each mod's hotkey. Install it last. |
+| [Mod Menu](scripts/ModMenu.rb) · M | One screen to switch every installed mod and its options, and open the tools. Shows each mod's hotkey. Install it last. |
 
 ---
 

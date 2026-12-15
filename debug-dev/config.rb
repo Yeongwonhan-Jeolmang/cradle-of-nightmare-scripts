@@ -3,13 +3,13 @@
 #   CON_GAME  the game folder (the one with Game.exe, Data\ and Graphics\)
 #             default: the "game" folder next to this file
 #   CON_MODS  the folder with the mod .rb files
-#             default: the "Scripts" folder next to this file
+#             default: the repo's "scripts" folder
 #   CON_ORIG  the game's own Scripts.rvdata2 to load before the mods
 #             default: <game>\Data\Scripts.rvdata2 (mods already in it are skipped by name)
 module Cfg
   ROOT  = File.expand_path(__dir__)
   GAME  = File.expand_path(ENV['CON_GAME'] || File.join(ROOT, 'game'))
-  MODS  = File.expand_path(ENV['CON_MODS'] || File.join(ROOT, 'Scripts'))
+  MODS  = File.expand_path(ENV['CON_MODS'] || File.join(ROOT, '..', 'scripts'))
   DATA  = File.join(GAME, 'Data')
   ORIG  = File.expand_path(ENV['CON_ORIG'] || File.join(DATA, 'Scripts.rvdata2'))
   GFX   = File.join(GAME, 'Graphics')

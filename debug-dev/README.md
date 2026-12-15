@@ -17,9 +17,10 @@ behave right in these situations, not that every in-game case works.
 ## Setup
 
 1. Put the game folder next to this README and name it `game`, or set
-   `CON_GAME` to where it is (Windows: `set CON_GAME=C:\Games\Cradle of Nightmare`).
-2. Put the mod `.rb` files in a folder named `Scripts` next to this README, or
-   set `CON_MODS` to that folder (for example your repo's `Scripts` folder).
+   `CON_GAME` to where it is (PowerShell: `$env:CON_GAME = "C:\Games\Cradle of Nightmare"`;
+   Command Prompt: `set CON_GAME=C:\Games\Cradle of Nightmare`; `setx` instead keeps it for new terminals).
+2. The tests use the mod `.rb` files in the repo's `scripts` folder. To test
+   others, set `CON_MODS` to their folder the same way.
 
 The first run copies the game's `Data` folder into `work\` and runs everything
 there, so your game folder is never written to (the tests create and delete
@@ -33,7 +34,7 @@ cd emu
 ruby run_all.rb          (summary: one line per test)
 ruby run_all.rb -v       (also the checks that failed)
 ruby blood_test.rb       (one test, with every mod)
-ruby standalone.rb ..\Scripts\GodMode.rb   (one test, with only the mods listed)
+ruby standalone.rb ..\..\scripts\GodMode.rb   (one test, with only the mods listed)
 ```
 
 `run_all.rb` runs the whole game with all mods, all mods together, every mod

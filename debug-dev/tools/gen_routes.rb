@@ -1,8 +1,8 @@
 # encoding: utf-8
 # Route Finder's data block: rooms, doors (with the game's own conditions), bosses, baskets.
-#   ruby tools/gen_routes.rb              -> out/routes.json, out/route_data.rb, and updates Scripts/RouteFinder.rb
+#   ruby tools/gen_routes.rb              -> out/routes.json, out/route_data.rb, and updates scripts/RouteFinder.rb
 #   ruby tools/gen_routes.rb --no-write   -> only the files in out/
-# Rooms and regions come from data/worldmap.json, boss rooms from Scripts/BossTracker.rb.
+# Rooms and regions come from data/worldmap.json, boss rooms from scripts/BossTracker.rb.
 require_relative 'load'
 require 'json'
 W = JSON.parse(File.read(Cfg::WORLD, encoding: 'UTF-8')); WR = W['rooms'].map { |r| [r['id'], r] }.to_h

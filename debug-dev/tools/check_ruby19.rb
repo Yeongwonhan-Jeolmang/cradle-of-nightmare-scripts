@@ -9,7 +9,7 @@
 # to methods that only exist in newer Ruby.
 require 'ripper'
 require_relative '../config'
-mods = File.directory?(Cfg::MODS) ? Cfg::MODS : File.expand_path('../../Scripts', __dir__)
+mods = Cfg::MODS
 files = ARGV.empty? ? Dir[File.join(mods, '*.rb')].sort : ARGV
 NEWER = %w[sum then yield_self itself dig clamp transform_values transform_keys filter_map tally to_h match? unpack1 delete_prefix delete_suffix each_entry chunk_while slice_when byteslice prepend append union difference except]
 def walk(n, &b)

@@ -1,6 +1,6 @@
 # encoding: utf-8
 # Bestiary's data block: one entry per enemy name, with its ids, souls, drops and the rooms it's fought in.
-#   ruby tools/gen_bestiary.rb              -> out/bestiary_data.rb, and updates Scripts/Bestiary.rb
+#   ruby tools/gen_bestiary.rb              -> out/bestiary_data.rb, and updates scripts/Bestiary.rb
 #   ruby tools/gen_bestiary.rb --no-write   -> only the files in out/
 # Run tools/gen_routes.rb first (it uses out/routes.json for the room names).
 require_relative 'load'

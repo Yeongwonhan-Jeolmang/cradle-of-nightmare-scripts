@@ -8,7 +8,7 @@
 require_relative '../config'
 require 'zlib'
 pack_file = ARGV[0] || File.expand_path('../../Scripts.rvdata2', __dir__)
-mods = File.directory?(Cfg::MODS) ? Cfg::MODS : File.expand_path('../../Scripts', __dir__)
+mods = Cfg::MODS
 pack = Marshal.load(File.binread(pack_file))
 bad = 0
 checked = 0

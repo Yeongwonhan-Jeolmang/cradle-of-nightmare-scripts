@@ -1,7 +1,8 @@
 # Mod Menu with only some mods installed: the missing ones still show (marked
 # not installed) and can't be switched on; the installed ones still work.
 # Defaults to God Mode + Auto-Lantern + Mod Menu when run with no arguments.
-ARGV.replace(%w[GodMode AutoLantern ModMenu].map { |m| File.join(ENV['CON_MODS'] || File.expand_path('../Scripts', __dir__), "#{m}.rb") }) if ARGV.empty?
+require_relative '../config'
+ARGV.replace(%w[GodMode AutoLantern ModMenu].map { |m| Cfg.mod(m) }) if ARGV.empty?
 require_relative 'harness'
 ents = ModMenu.entries
 check "all 30 entries listed even when partly installed", ents.size == 30

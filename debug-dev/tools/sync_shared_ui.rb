@@ -11,7 +11,7 @@
 #     Ally Finder, Map Secrets, Route Finder, Bestiary
 #   Window_FastList / Window_FastText (on-screen-only drawing): Route Finder, Bestiary
 require_relative '../config'
-mods = File.directory?(Cfg::MODS) ? Cfg::MODS : File.expand_path('../../Scripts', __dir__)
+mods = Cfg::MODS
 write = ARGV.include?('--write')
 from = ARGV.include?('--from') ? ARGV[ARGV.index('--from') + 1] : nil
 BLOCKS = { 'ModTrackerUI' => "unless defined?(ModTrackerUI)\n", 'Window_FastList' => "unless defined?(Window_FastList)\n" }

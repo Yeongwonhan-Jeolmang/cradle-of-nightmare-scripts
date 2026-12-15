@@ -1,5 +1,5 @@
 require_relative 'harness'
-# Any-Sanity Encounters (Scripts/AnySanityEncounters.rb, installed by hand, not part of the pack):
+# Any-Sanity Encounters (scripts/AnySanityEncounters.rb, installed by hand, not part of the pack):
 # the Sanity-0-only events show up at any Sanity, nothing else changes.
 EXTRA = Cfg.mod('AnySanityEncounters')
 (puts "  skipped: #{EXTRA} not found"; exit 0) unless File.exist?(EXTRA)
