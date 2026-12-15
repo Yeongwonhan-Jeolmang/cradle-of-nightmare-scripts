@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings, questlines, collectibles, summonable allies and map secrets.
 
-- **28 scripts**, each works **on its own** in any combination.
+- **31 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -73,6 +73,9 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | **I** | Collection Tracker | — |
 | **U** | Ally Finder | — |
 | **H** | Map Secrets | — |
+| **L** | Message Backlog | — |
+| **R** | Route Finder | — |
+| **B** | Bestiary | — |
 
 - A hotkey only works if its script is installed.
 - God Mode, One-Hit Kill, Stealth Mode and Freeze Enemies show a short on/off banner.
@@ -104,7 +107,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Horror, Blight and Stumble bars never fill, so no horror stagger, no blight knock-back and no slipping or falling. | Block MP damage · Block TP damage · No horror build-up · No blight build-up · No stumbling · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity) · On/off banner |
+| [God Mode](Scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Horror, Blight and Stumble bars never fill, so no horror stagger, no blight knock-back and no slipping or falling. | Block MP damage · Block TP damage · No horror build-up · No blight build-up · No stumbling · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity; a trap that throws you off a ledge first puts you back where you stood) · On/off banner |
 | [One-Hit Kill](Scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
 | [Keep Souls](Scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
 | [Free Skills](Scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |
@@ -139,12 +142,15 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | Script | What it does |
 |---|---|
 | [Boss Tracker](Scripts/BossTracker.rb) · Shift+F3 | All 71 main bosses plus 3 optional ones, by stage, with room and nearest flower basket. Ticked from the game's own records, so bosses beaten before installing count. A few bosses respawn and the game doesn't record them (Father of Absolution, most Mobile Execution Devices); the tracker remembers those wins itself from when it's installed. Shows the soul each boss drops; press Enter on a boss to see its other drops (reward and battle drops with chances). Shift hides beaten bosses. Bosses that only appear after the madness spreads stay hidden until you beat the Fly Hospitaller (`HIDE_UNTIL_MADNESS` in the script turns this off). |
-| [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and battle count. |
+| [Ending Tracker](Scripts/EndingTracker.rb) · Shift+F7 | Which ending you can choose right now, and a checklist of what Day and Dusk still need, with your current Soul Sludge and boss-win count. |
 | [Fang Yu Tracker](Scripts/FangYuTracker.rb) · Shift+F8 | Where Fang Yu is now, the next step of her questline, and a 6-step checklist. Tells you where to find the Reading List she needs before her questline moves on. |
 | [Questline Tracker](Scripts/QuestlineTracker.rb) · J | The side questlines (Charred Skeleton, Raggy Vagrant, Arboress Witch, the ratmen, Lonely Moongazer, Raven of the Blade, Union Gunblade, Song Ziniao, the white-haired boy, the blue-haired girl, the poet, Luo-Qian and Fang Yu): where each one is now, the next step, and a checklist. Also lists the other people you can meet and whether you've met them. |
 | [Collection Tracker](Scripts/CollectionTracker.rb) · I | Weapons, catalysts, armor sets, clothing, accessories, off-hand items, spells and key items: which ones you have, and where to get the rest. Left/Right changes tab. |
 | [Ally Finder](Scripts/AllyFinder.rb) · U | Every boss fight with a White Sign summon: the ally, whether you've unlocked them, and what's still needed if not. |
 | [Map Secrets](Scripts/MapSecrets.rb) · H | What's still waiting on the current map: unopened chests, items, bodies to search, hidden passages and people with something new to say, nearest first. Enter marks the spot with an arrow. |
+| [Route Finder](Scripts/RouteFinder.rb) · R | The way to any boss, room or flower basket, room by room, from where you are and from the nearest unlocked basket. Doors are read from the game's events and checked against your save, so locked ones are avoided or named (missing key, boss not beaten, shortcut not opened). Enter puts an arrow over the next door until you arrive. |
+| [Bestiary](Scripts/Bestiary.rb) · B | Every enemy you've fought: battle picture, HP, souls, weaknesses and resistances, drops with chances, the rooms it's fought in, and how many you've defeated. Bosses beaten before installing count. Left/Right switches between bosses and enemies. |
+| [Message Backlog](Scripts/MessageBacklog.rb) · L | Read back the last 300 messages, with the speaker's face and name and the choices you picked. Opens even in the middle of a conversation. Kept in your save. |
 
 ### Bug fixes
 
@@ -167,7 +173,7 @@ These are the conditions the game itself checks (common event 250); the Ending T
 | Ending | Requirements |
 |---|---|
 | **Day** | Fang Yu found · Miriam's Humanity · Primordial Humanity · Primordial Abyss · the meridians destroyed (Inverted Room "Dark Room", Seaside Fortress Basement) · Soul Sludge 100+ |
-| **Dusk** | Fang Yu never found · 60+ battles won · Smoldering Petal \| Fang Yu defeated · Soul Sludge 200+ |
+| **Dusk** | Fang Yu never found · 60+ boss wins · Smoldering Petal \| Fang Yu defeated · Soul Sludge 200+ |
 | **Night** | The default: open whenever Dusk isn't. |
 
 Day and Dusk shut each other out: whichever you earn first stays. You choose your ending at the Common Factor, Beneath the Spiral of The End, after defeating the Beacon of The End.
