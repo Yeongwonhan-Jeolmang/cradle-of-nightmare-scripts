@@ -439,8 +439,9 @@ class Window_BossTrackerList < Window_Selectable
 
   def make_rows
     @rows = []
-    BossTracker.sections.each do |sec|
-      list = BossTracker.listed.select { |b| b[0] == sec }
+    listed = BossTracker.listed
+    listed.map { |b| b[0] }.uniq.each do |sec|
+      list = listed.select { |b| b[0] == sec }
       done = list.count { |b| BossTracker.beaten?(b[4]) }
       shown = @hide_done ? list.reject { |b| BossTracker.beaten?(b[4]) } : list
       next if shown.empty? && @hide_done
@@ -453,8 +454,34 @@ class Window_BossTrackerList < Window_Selectable
 
   def refresh
     make_rows
+    @vtop = 0
     create_contents
     draw_all_items
+  end
+
+  # Only the rows on screen are drawn (77 bosses at once made opening the
+  # list and hiding beaten bosses slow); scrolling draws the new page.
+  def contents_height; height - standard_padding * 2; end
+  def top_row; @vtop || 0; end
+
+  def top_row=(row)
+    row = [[row, row_max - 1].min, 0].max
+    return if row == top_row
+    @vtop = row
+    contents.clear
+    draw_all_items
+  end
+
+  def item_rect(index)
+    r = super
+    r.y -= top_row * item_height
+    r
+  end
+
+  def draw_all_items
+    first = top_row
+    last = [first + page_row_max, item_max].min - 1
+    (first..last).each { |i| draw_item(i) }
   end
 
   def draw_item(index)
