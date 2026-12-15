@@ -5,7 +5,7 @@ require 'json'
 D = Cfg::DATA; u = ->(s){ s.to_s.dup.force_encoding('UTF-8') }
 W = JSON.parse(File.read(Cfg::WORLD)); ROOM = Hash[W['rooms'].map { |r| [r['id'], r] }]
 src = File.read(Cfg.mod('BossTracker'), encoding: 'UTF-8')
-BOSSES = eval(src[/BOSSES = (\[.*?\n  \])/m, 1])
+BOSSES = eval(src[/^  BOSSES = (\[.*?\n  \])/m, 1])   # ^: not MADNESS_BOSSES
 BOSS_BY_SW = {}; BOSS_BY_MAP = {}
 BOSSES.each { |_, name, room, basket, recs| recs.each { |r| r[0] == :sw ? BOSS_BY_SW[r[1]] = name : BOSS_BY_MAP[r[1]] = name } }
 troops = rload("#{D}/Troops.rvdata2")

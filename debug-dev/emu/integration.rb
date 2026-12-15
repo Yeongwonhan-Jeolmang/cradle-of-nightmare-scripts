@@ -1,4 +1,4 @@
-# The whole game as Game.exe loads it (out2/Scripts.rvdata2, all mods built in):
+# The whole game as Game.exe loads it (the mods inserted above Main, or a built Scripts.rvdata2 given as the argument):
 # Mod Menu contents, options, saving/restoring settings, hotkeys.
 require_relative 'load_all'
 File.delete('ModToggles.dat') if File.exist?('ModToggles.dat')
