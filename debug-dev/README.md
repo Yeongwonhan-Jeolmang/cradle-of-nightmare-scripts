@@ -75,6 +75,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/logic_test.rb` | Auto-Lantern, Freeze Enemies and Boss Tracker on raw game data |
 | `emu/newmods_test.rb` | Message Backlog, Route Finder and Bestiary |
 | `emu/effects_test.rb` | Item Effects and Turn Order |
+| `emu/escape_test.rb` | Always Escape: escapes always work where the game allows them, and boss/story fights and the "No retreat" status still block them |
 | `emu/dev_test.rb` | Developer tools: the warning, the menu, `DevToggles.dat`, and every tool. `ruby dev_test.rb all` runs it with every mod too (`run_all.rb` does both) |
 | `emu/sweep_test.rb` | Performance sweep: Route Finder arrow, Charge Warning labels, Boss Tracker list, Backlog blocking other hotkeys |
 | `emu/anysanity_test.rb` | Any-Sanity Encounters (skipped if `AnySanityEncounters.rb` isn't in the mods folder) |

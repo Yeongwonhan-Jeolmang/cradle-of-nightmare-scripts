@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings, questlines, collectibles, summonable allies and map secrets.
 
-- **33 scripts**, each works **on its own** in any combination.
+- **34 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -111,6 +111,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [God Mode](scripts/GodMode.rb) · F7 | No damage and no harmful statuses for your party. The Horror, Blight and Stumble bars never fill, so no horror stagger, no blight knock-back and no slipping or falling. | Block MP damage · Block TP damage · No horror build-up · No blight build-up · No stumbling · Survive trap & horror deaths (off by default; some story events kill you on purpose; also stops the max-Horror stagger and trap loops like the Corridor's electricity; a trap that throws you off a ledge first puts you back where you stood) · On/off banner |
 | [One-Hit Kill](scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. | Never miss · On/off banner |
 | [Keep Souls](scripts/KeepSouls.rb) | You don't drop your souls when you die. | — |
+| [Always Escape](scripts/AlwaysEscape.rb) | Escaping from a battle always works. Fights where the game doesn't let you run (bosses, story fights, the "No retreat" status) stay as they are. | — |
 | [Free Skills](scripts/FreeSkills.rb) | Skills and spells cost nothing. | No MP cost · No TP cost |
 | [Free Costs](scripts/FreeCosts.rb) | Shops, crafting and soul payments are free. | Free shops · Free crafting · Free soul costs in events |
 | [Infinite Items](scripts/InfiniteItems.rb) | Items aren't used up. | Usable items · Ammo |

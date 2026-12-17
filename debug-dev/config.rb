@@ -27,7 +27,7 @@ module Cfg
   SLOTS = [
     ['OneHitKill', 'OneHitKill'], ['God Mode', 'GodMode'], ['Item Giver', 'ItemGiver'], ['Spell Memory', 'SpellMemory'],
     ['Stealth Mode', 'StealthMode'], ['Basket Teleport', 'BasketTeleport'], ['Enemy HP Display', 'EnemyHPDisplay'],
-    ['No Sanity Loss', 'NoSanityLoss'], ['Keep Souls', 'KeepSouls'], ['Free Skills', 'FreeSkills'], ['Free Costs', 'FreeCosts'],
+    ['No Sanity Loss', 'NoSanityLoss'], ['Keep Souls', 'KeepSouls'], ['Always Escape', 'AlwaysEscape'], ['Free Skills', 'FreeSkills'], ['Free Costs', 'FreeCosts'],
     ['Infinite Items', 'InfiniteItems'], ['Infinite Flasks', 'InfiniteFlasks'], ['Auto Lantern', 'AutoLantern'],
     ['Freeze Enemies', 'FreezeEnemies'], ['Boss Tracker', 'BossTracker'], ['Enemy Weakness', 'EnemyWeakness'],
     ['Charge Warning', 'ChargeWarning'], ['Damage Log', 'DamageLog'], ['Ending Tracker', 'EndingTracker'],

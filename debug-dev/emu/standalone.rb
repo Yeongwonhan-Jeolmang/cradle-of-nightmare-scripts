@@ -50,6 +50,7 @@ if has('BasketTeleport')
   SceneManager.scene.prepare(dest) rescue nil
   (SceneManager.scene.start; check "Teleport screen builds", $WINDOWS.any? { |w| w.is_a?(Window_BasketList) }) rescue check("Teleport screen builds (#{$!.message})", false)
 end
+if has('AlwaysEscape');   check "Always Escape on by its own setting", AlwaysEscape.opt(:ENABLED) == (menu ? false : true); end
 if has('KeepSouls');      check "Keep Souls on by its own setting", KeepSouls.opt(:ENABLED) == (menu ? false : true); end
 if has('FreeSkills')
   sk = $data_skills.compact.find { |s| s.mp_cost > 0 }

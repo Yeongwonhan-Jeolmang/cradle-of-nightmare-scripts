@@ -38,7 +38,7 @@ module ModSettings
 
   # Mods that start OFF until switched on in the menu (they weren't in the
   # script list installed before the menu existed).
-  DEFAULT_OFF = [:KeepSouls, :FreeSkills, :FreeCosts, :InfiniteItems, :InfiniteFlasks]
+  DEFAULT_OFF = [:KeepSouls, :AlwaysEscape, :FreeSkills, :FreeCosts, :InfiniteItems, :InfiniteFlasks]
 
   @keys = {}
 
@@ -239,6 +239,8 @@ module ModMenu
       bool(m, :QUIET, "Hide flinch animation", "Don't loop the flinch animation on scared enemies.")] end
 
     setting_mod(l, :KeepSouls, "Keep Souls", "Don't drop souls when you die.")
+
+    setting_mod(l, :AlwaysEscape, "Always Escape", "Escaping a battle always works (where the game lets you run).")
 
     setting_mod(l, :FreeSkills, "Free Skills", "Skills and spells cost nothing.") do |m| [
       bool(m, :FREE_MP, "No MP cost", "Skills and spells cost no MP."),
