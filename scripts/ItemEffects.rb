@@ -556,8 +556,11 @@ module ItemEffects
 
   # The help box draws letter by letter, so a word is as wide as its
   # letters added up (a little wider than measuring it whole).
+  # Each letter's width is measured once per font and size.
   def self.char_width(b, word)
-    word.each_char.inject(0) { |sum, c| sum + b.text_size(c).width }
+    f = b.font
+    tab = (@widths ||= {})[[f.name.to_s, f.size, f.bold]] ||= {}
+    word.each_char.inject(0) { |sum, c| sum + (tab[c] ||= b.text_size(c).width) }
   end
 
   # Word wrap with colours. Returns rows of "\C[n]text" strings.

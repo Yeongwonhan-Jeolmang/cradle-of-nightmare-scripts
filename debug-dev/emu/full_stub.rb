@@ -10,7 +10,31 @@ def msgbox(*a); end
 def msgbox_p(*a); end
 def rgss_main; end
 def rgss_stop; end
-def load_data(f); Marshal.load(File.binread(f)); rescue; nil; end
+def load_data(f)
+  f = data_path(f)
+  return LazyData.new(f) if LAZY_DATA.include?(File.basename(f.to_s)) && File.exist?(f)
+  Marshal.load(File.binread(f))
+rescue
+  nil
+end
+# "Data/..." read from the shared copy when the test runs in a worker's own
+# folder (run_all runs several tests at once, each in its own folder).
+def data_path(f)
+  return f if File.exist?(f) || !defined?(Cfg) || f.to_s !~ /\AData[\/\\]/
+  File.join(File.dirname(Cfg::DATA_COPY), f)
+end
+# Big data files the tests rarely touch are read the first time something
+# uses them (each test started a little slower for reading them up front).
+LAZY_DATA = %w[Animations.rvdata2]
+class LazyData < BasicObject
+  def initialize(f); @f = f; end
+  def __real; @real ||= ::Marshal.load(::File.binread(@f)); end
+  def method_missing(*a, &b); __real.__send__(*a, &b); end
+  def respond_to_missing?(*a); __real.respond_to?(*a); end
+  def ==(o); __real == o; end
+  def !=(o); __real != o; end
+  def !; !__real; end
+end
 def save_data(o, f); File.binwrite(f, Marshal.dump(o)); end
 
 # RGSS Table: up to 3 dimensions of 16-bit signed numbers (map tiles,
@@ -26,15 +50,20 @@ class Table
     return nil if x < 0 || y < 0 || z < 0 || x >= @xsize || y >= @ysize || z >= @zsize
     x + y * @xsize + z * @xsize * @ysize
   end
-  def [](*i); n = index(*i); n && @d[n]; end
-  def []=(*a); v = a.pop; n = index(*a); @d[n] = v if n; end
+  def [](*i); n = index(*i); n && data[n]; end
+  def []=(*a); v = a.pop; n = index(*a); data[n] = v if n; end
+  # Tables loaded from the game's files keep their bytes and unpack them the
+  # first time they're read: most (animation frames, tileset flags) never are,
+  # and unpacking them all made every test start half a second slower.
+  def data; @d ||= (r = @raw; @raw = nil; r.unpack('s*')); end
   def self._load(s)
     _dim, x, y, z, _n = s[0, 20].unpack('l5')
-    t = new(x, y, z)
-    t.instance_variable_set(:@d, s[20..-1].unpack('s*'))
+    t = allocate
+    t.instance_variable_set(:@xsize, x); t.instance_variable_set(:@ysize, y); t.instance_variable_set(:@zsize, z)
+    t.instance_variable_set(:@raw, s[20..-1])
     t
   end
-  def _dump(l); [3, @xsize, @ysize, @zsize, @d.size].pack('l5') + @d.pack('s*'); end
+  def _dump(l); [3, @xsize, @ysize, @zsize, data.size].pack('l5') + data.pack('s*'); end
 end
 class Tone; def initialize(*a); end; def set(*a); end; end
 class Color; def ==(o); o.is_a?(Color) && to_a == o.to_a; end; end

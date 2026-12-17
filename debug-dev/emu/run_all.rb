@@ -2,13 +2,19 @@
 #
 #   ruby run_all.rb        -> summary only
 #   ruby run_all.rb -v     -> also prints the PASS/FAIL lines of any test that failed
+#   ruby run_all.rb -j 4   -> run 4 tests at a time (default: one per CPU core;
+#                             -j 1 runs them one after another like before)
 #
-# Exits 0 when everything passes, 1 otherwise.
+# Tests run side by side, each worker in its own folder under work\ (they all
+# read one shared copy of the game's Data). The lines still print in the same
+# order every time. Exits 0 when everything passes, 1 otherwise.
 require 'open3'
+require 'etc'
 require_relative '../config'
 
 HERE    = __dir__
 VERBOSE = ARGV.include?('-v')
+JOBS    = [(ARGV.include?('-j') ? ARGV[ARGV.index('-j') + 1] : ENV['CON_JOBS'] || Etc.nprocessors).to_i, 1].max
 mods    = Cfg::SLOTS.map { |_, f| Cfg.mod(f) }.select { |f| File.exist?(f) }
 
 runs = []
@@ -17,10 +23,31 @@ runs << ["all #{mods.size} mods together", ['standalone.rb']]
 mods.each { |m| runs << ["#{File.basename(m, '.rb')} alone", ['standalone.rb', m]] }
 Dir["#{HERE}/*_test.rb"].sort.each { |t| runs << [File.basename(t, '.rb'), [File.basename(t)]] }
 
+Cfg.prepare_work   # copy the game's Data once, before the workers start reading it
+
+# The slowest tests start first, so the last few aren't left running alone.
+SLOW = %w[effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
+order = (0...runs.size).sort_by { |i| SLOW.index(runs[i][0]) || SLOW.size }
+
+results = Array.new(runs.size)
+queue = Queue.new
+order.each { |i| queue << i }
+workers = [JOBS, runs.size].min.times.map do |w|
+  Thread.new do
+    env = JOBS > 1 ? { 'CON_WORK' => File.join(Cfg::ROOT, 'work', "job#{w + 1}") } : {}
+    loop do
+      i = (queue.pop(true) rescue nil)
+      break unless i
+      out, status = Open3.capture2e(env, 'ruby', *runs[i][1], chdir: HERE)
+      results[i] = [out.force_encoding('UTF-8').scrub, status]
+    end
+  end
+end
+
 failed = 0
-runs.each do |label, args|
-  out, status = Open3.capture2e('ruby', *args, chdir: HERE)
-  out = out.force_encoding('UTF-8').scrub
+runs.each_with_index do |(label, _), i|
+  sleep 0.02 until results[i]
+  out, status = results[i]
   lines  = out.lines.grep(/\b(PASS|FAIL)\b/)
   passes = lines.count { |l| l =~ /^\s*PASS\b/ }
   fails  = lines.select { |l| l =~ /^\s*FAIL\b/ }
@@ -29,8 +56,10 @@ runs.each do |label, args|
   failed += 1 unless ok
   note = ok ? "#{passes} checks" : (crash ? "CRASHED: #{crash.strip[0, 100]}" : "#{fails.size} of #{passes + fails.size} checks failed")
   puts "#{ok ? 'ok  ' : 'FAIL'}  #{label.ljust(36)} #{note}"
+  $stdout.flush
   fails.each { |l| puts "        #{l.strip}" } if VERBOSE && !ok
 end
+workers.each(&:join)
 
 puts
 puts failed == 0 ? "Everything passed (#{runs.size} runs)." : "#{failed} of #{runs.size} runs failed."

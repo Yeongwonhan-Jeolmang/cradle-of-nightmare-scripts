@@ -13,7 +13,8 @@ module Cfg
   DATA  = File.join(GAME, 'Data')
   ORIG  = File.expand_path(ENV['CON_ORIG'] || File.join(DATA, 'Scripts.rvdata2'))
   GFX   = File.join(GAME, 'Graphics')
-  WORK  = File.join(ROOT, 'work')            # the tests run in here (a copy of Data), so your game folder is never written to
+  WORK  = File.expand_path(ENV['CON_WORK'] || File.join(ROOT, 'work'))   # the tests run in here, so your game folder is never written to
+  DATA_COPY = File.join(ROOT, 'work', 'Data')   # one copy of the game's Data that every test reads (run_all gives each parallel worker its own WORK)
   WORLD = File.join(ROOT, 'data', 'worldmap.json')
   OUT   = File.join(ROOT, 'out')             # tool output, screenshots
 
@@ -41,8 +42,9 @@ module Cfg
   def self.prepare_work
     require 'fileutils'
     raise "Game folder not found: #{GAME}\nSet CON_GAME to your Cradle of Nightmare folder (see README)." unless File.directory?(DATA)
-    dst = File.join(WORK, 'Data')
+    dst = DATA_COPY
     FileUtils.mkdir_p(dst)
+    FileUtils.mkdir_p(WORK)
     Dir[File.join(DATA, '*.rvdata2')].each do |f|
       t = File.join(dst, File.basename(f))
       FileUtils.cp(f, t) if !File.exist?(t) || File.mtime(t) < File.mtime(f) || File.size(t) != File.size(f)

@@ -33,10 +33,15 @@ script slots named like the mods are skipped.
 cd emu
 ruby run_all.rb          (summary: one line per test)
 ruby run_all.rb -v       (also the checks that failed)
+ruby run_all.rb -j 4     (4 tests at a time; the default is one per CPU core, -j 1 runs them one by one)
 ruby blood_test.rb       (one test, with every mod)
 ruby standalone.rb ..\..\scripts\GodMode.rb   (one test, with only the mods listed)
 ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack instead of the scripts folder)
 ```
+
+`run_all.rb` runs several tests side by side, each in its own folder under `work\`
+(`job1`, `job2` ...), all reading one copy of the game's Data. The results print in
+the same order every time. Set `CON_JOBS` to change the default number at once.
 
 Most tests take mod files as arguments the same way (`ruby blood_test.rb ..\..\scripts\StealthMode.rb`);
 with none it loads every mod in the `scripts` folder.
