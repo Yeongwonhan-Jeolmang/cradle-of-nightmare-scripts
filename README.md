@@ -18,6 +18,7 @@ Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or co
 - [Scripts](#scripts)
 - [Ending requirements](#ending-requirements)
 - [Configuring without the menu](#configuring-without-the-menu)
+- [Developer tools](#developer-tools)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
 
@@ -197,6 +198,31 @@ module FreeCosts
 - `ENABLED = false` turns a script off without removing it.
 - Hotkeys are set by `TOGGLE_KEY` / `OPEN_KEY` (Windows virtual-key codes); set one to `nil` to remove that hotkey.
 - When the Mod Menu is installed, anything changed in the menu takes priority over these values.
+
+---
+
+## Developer tools
+
+> [!CAUTION]
+> **These tools can be dangerous. They can BREAK YOUR SAVE or BREAK THE GAME ITSELF** (softlocks, skipped story events, quests that can no longer finish, crashes). **Only use them if you know what you are doing**, and back up your save files first.
+
+The [`dev/`](dev) folder holds a separate developer menu for poking at the game while modding it. It isn't part of the script pack or `Scripts.rvdata2`, and it doesn't touch the Mod Menu or `ModToggles.dat` (its settings go in `DevToggles.dat`).
+
+**Install:** add each file from [`dev/`](dev) as its own slot, `DevCore.rb` first, below the other mods and directly above **Main**. The others can go in any order after `DevCore.rb`. Set `ENABLED = false` in `DevCore.rb` to switch it all off.
+
+**Open:** **Num 0** (or **Shift+M** without a numpad). The first time each session, a warning asks you to confirm. Num Lock must be on.
+
+| Key | Tool | Key | Tool |
+|---|---|---|---|
+| Num 1 | Event inspector | Num 7 | Take a snapshot |
+| Num 2 | Tile info | Num 8 | Compare with the snapshot |
+| Num 3 | Walk through walls | Num 9 | Event ids |
+| Num 4 | Map warp (unused maps too) | Num + / − | Game speed up / down |
+| Num 5 | Switch & variable browser | Num * | Pause |
+| Num 6 | Watch list | Num / | Error log |
+| Num . | Battler inspector (battle), reload changed mods (map) | | |
+
+The menu also has: back to where you were, change log, start a battle (optionally with no rewards), run a common event, give anything, stats, statuses, meters, learn every skill, passability and region grids, performance panel, error catcher, reload mods and a Ruby console.
 
 ---
 

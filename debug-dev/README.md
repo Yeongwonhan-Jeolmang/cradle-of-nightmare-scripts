@@ -21,6 +21,7 @@ behave right in these situations, not that every in-game case works.
    Command Prompt: `set CON_GAME=C:\Games\Cradle of Nightmare`; `setx` instead keeps it for new terminals).
 2. The tests use the mod `.rb` files in the repo's `scripts` folder. To test
    others, set `CON_MODS` to their folder the same way.
+   The developer tools are read from the repo's `dev` folder (`CON_DEV` to use another).
 
 The first run copies the game's `Data` folder into `work\` and runs everything
 there, so your game folder is never written to (the tests create and delete
@@ -74,6 +75,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/logic_test.rb` | Auto-Lantern, Freeze Enemies and Boss Tracker on raw game data |
 | `emu/newmods_test.rb` | Message Backlog, Route Finder and Bestiary |
 | `emu/effects_test.rb` | Item Effects and Turn Order |
+| `emu/dev_test.rb` | Developer tools: the warning, the menu, `DevToggles.dat`, and every tool. `ruby dev_test.rb all` runs it with every mod too (`run_all.rb` does both) |
 | `emu/sweep_test.rb` | Performance sweep: Route Finder arrow, Charge Warning labels, Boss Tracker list, Backlog blocking other hotkeys |
 | `emu/anysanity_test.rb` | Any-Sanity Encounters (skipped if `AnySanityEncounters.rb` isn't in the mods folder) |
 
@@ -107,9 +109,10 @@ into a PNG using the window skin and font from your game folder. Run these in `e
 |---|---|
 | `$env:SCENE = "fang"` then `ruby ui_new.rb` | `battle` (Damage Log and a Charge Warning label in a fight), `ending` (Ending Tracker), `fang` (Fang Yu Tracker) |
 | `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary`, `effects` (Item Effects help boxes), `turnorder` (Turn Order panel) |
+| `$env:SCENE = "menu"` then `ruby ui_dev.rb` | Developer tools: `warning`, `menu`, `inspector` (Event inspector), `browser` (switch & variable browser), `panels` (tile info, watch list, performance) |
 | `ruby ui_scenes.rb ..\..\Scripts.rvdata2 menu` | `menu` (Mod Menu), `menu_missing` (with three mods not installed), `souls` (Soul Editor), `teleport` (Flower Basket Teleport), `giversouls` (Item Giver's Boss Souls tab), `tracker` (Boss Tracker), `bossdrops` (a boss's drops), `weak 78` (Enemy Weakness for enemy 78; any enemy id) |
 
-`ui_scenes.rb` needs a built pack as its first argument; the other two use the `scripts` folder.
+`ui_scenes.rb` needs a built pack as its first argument; the others use the `scripts` and `dev` folders.
 (Command Prompt: `set SCENE=fang` instead of `$env:SCENE = "fang"`.)
 
 Then render the file it wrote (this needs the full game folder, `Graphics` included: the

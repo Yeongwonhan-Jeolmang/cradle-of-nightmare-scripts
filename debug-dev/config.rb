@@ -4,12 +4,15 @@
 #             default: the "game" folder next to this file
 #   CON_MODS  the folder with the mod .rb files
 #             default: the repo's "scripts" folder
+#   CON_DEV   the folder with the developer tools (DevCore.rb ...)
+#             default: the repo's "dev" folder
 #   CON_ORIG  the game's own Scripts.rvdata2 to load before the mods
 #             default: <game>\Data\Scripts.rvdata2 (mods already in it are skipped by name)
 module Cfg
   ROOT  = File.expand_path(__dir__)
   GAME  = File.expand_path(ENV['CON_GAME'] || File.join(ROOT, 'game'))
   MODS  = File.expand_path(ENV['CON_MODS'] || File.join(ROOT, '..', 'scripts'))
+  DEV   = File.expand_path(ENV['CON_DEV'] || File.join(ROOT, '..', 'dev'))   # the developer tools (not part of the pack)
   DATA  = File.join(GAME, 'Data')
   ORIG  = File.expand_path(ENV['CON_ORIG'] || File.join(DATA, 'Scripts.rvdata2'))
   GFX   = File.join(GAME, 'Graphics')
@@ -37,6 +40,9 @@ module Cfg
   Dir.mkdir(OUT) unless File.directory?(OUT)
 
   def self.mod(name); File.join(MODS, name + '.rb'); end
+  # The developer tools in install order (DevCore first).
+  DEV_FILES = %w[DevCore DevInspect DevVariables DevWarp DevSpawn DevPlayer DevSpeed DevOverlays DevErrors DevConsole]
+  def self.dev_files; DEV_FILES.map { |n| File.join(DEV, n + '.rb') }.select { |f| File.exist?(f) }; end
 
   # Copy the game's Data folder into work\ the first time (and when it changes).
   def self.prepare_work

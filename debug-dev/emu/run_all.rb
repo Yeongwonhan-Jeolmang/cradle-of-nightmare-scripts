@@ -22,11 +22,12 @@ runs << ['whole game (game scripts + mods)', ['integration.rb']]
 runs << ["all #{mods.size} mods together", ['standalone.rb']]
 mods.each { |m| runs << ["#{File.basename(m, '.rb')} alone", ['standalone.rb', m]] }
 Dir["#{HERE}/*_test.rb"].sort.each { |t| runs << [File.basename(t, '.rb'), [File.basename(t)]] }
+runs << ["dev tools with all mods", %w[dev_test.rb all]]   # the dev tools are not in the pack; check they get along with every mod
 
 Cfg.prepare_work   # copy the game's Data once, before the workers start reading it
 
 # The slowest tests start first, so the last few aren't left running alone.
-SLOW = %w[effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
+SLOW = %w[dev_test effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
 order = (0...runs.size).sort_by { |i| SLOW.index(runs[i][0]) || SLOW.size }
 
 results = Array.new(runs.size)
