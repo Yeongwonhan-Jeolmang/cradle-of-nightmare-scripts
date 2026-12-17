@@ -1,5 +1,5 @@
-# Screens of the three new mods with a believable save, for the renderer.
-#   SCENE=backlog (or route, route_rooms, bestiary) ruby ui_newmods.rb
+# Screens of the newer mods with a believable save, for the renderer.
+#   SCENE=backlog (or route, route_rooms, bestiary, effects, turnorder) ruby ui_newmods.rb
 $KEYS_DOWN = []
 $NO_EXIT = true
 require_relative 'standalone'
@@ -40,6 +40,25 @@ when 'bestiary'
   sc = Scene_Bestiary.new; sc.start
   i = sc.rows.index { |r| r[0] == "Unfaithful Hound" }
   sc.instance_variable_get(:@list).select(i); sc.update_detail
+when 'effects'
+  # Item Effects: a description and three effects pages, stacked
+  [[$data_items[13], 0], [$data_items[13], 1], [$data_items[38], 1], [$data_armors.compact.find { |a| a.name == "Beasthide Cloak" }, 1]].each_with_index do |(item, page), i|
+    w = Window_Help.new
+    w.y = i * w.height
+    ItemEffects.page = 0
+    w.set_item(item)
+    page.times { ItemEffects.page += 1; w.ie_show }
+  end
+when 'turnorder'
+  $game_troop.setup(1)
+  $game_troop.members.each(&:appear)
+  $game_party.instance_variable_set(:@in_battle, true)
+  ($game_party.battle_members + $game_troop.members).each { |b| b.on_battle_start rescue nil; b.make_start_ap(0) }
+  $game_party.battle_members[0].add_buff(2, 3)
+  $game_troop.members[0].add_state(8)
+  e = $game_troop.members[1]
+  e.instance_variable_set(:@chant_type, 1); e.instance_variable_set(:@chant_count, 0); e.instance_variable_set(:@max_chant_count, 900)
+  Window_TurnOrder.new
 end
 dump_windows(out, 'map')
 puts "wrote #{out}"

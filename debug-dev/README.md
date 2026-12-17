@@ -68,6 +68,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/trackers2_test.rb` | Questline Tracker, Ally Finder, Collection Tracker, Map Secrets |
 | `emu/logic_test.rb` | Auto-Lantern, Freeze Enemies and Boss Tracker on raw game data |
 | `emu/newmods_test.rb` | Message Backlog, Route Finder and Bestiary |
+| `emu/effects_test.rb` | Item Effects and Turn Order |
 | `emu/sweep_test.rb` | Performance sweep: Route Finder arrow, Charge Warning labels, Boss Tracker list, Backlog blocking other hotkeys |
 | `emu/anysanity_test.rb` | Any-Sanity Encounters (skipped if `AnySanityEncounters.rb` isn't in the mods folder) |
 
@@ -100,7 +101,7 @@ into a PNG using the window skin and font from your game folder. Run these in `e
 | Command | Screens |
 |---|---|
 | `$env:SCENE = "fang"` then `ruby ui_new.rb` | `battle` (Damage Log and a Charge Warning label in a fight), `ending` (Ending Tracker), `fang` (Fang Yu Tracker) |
-| `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary` |
+| `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary`, `effects` (Item Effects help boxes), `turnorder` (Turn Order panel) |
 | `ruby ui_scenes.rb ..\..\Scripts.rvdata2 menu` | `menu` (Mod Menu), `menu_missing` (with three mods not installed), `souls` (Soul Editor), `teleport` (Flower Basket Teleport), `giversouls` (Item Giver's Boss Souls tab), `tracker` (Boss Tracker), `bossdrops` (a boss's drops), `weak 78` (Enemy Weakness for enemy 78; any enemy id) |
 
 `ui_scenes.rb` needs a built pack as its first argument; the other two use the `scripts` folder.

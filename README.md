@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings, questlines, collectibles, summonable allies and map secrets.
 
-- **31 scripts**, each works **on its own** in any combination.
+- **33 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -136,6 +136,8 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Enemy Weakness Display](scripts/EnemyWeakness.rb) | While targeting, shows what the enemy is weak to, resists and is immune to, its physical/magic damage reduction, and its status immunities. | — |
 | [Charge Warning](scripts/ChargeWarning.rb) | When an enemy winds up (gold action gauge), names the windup and the attack coming, e.g. *Powerful Windup: Gunfire Barrage*. | Also show spells being cast |
 | [Damage Log](scripts/DamageLog.rb) | Lists your last hits: damage (★ = critical), skill, target, damage type, and the weakness/resistance multiplier the game applied. | Include hits you take · Hits shown (4/6/8/10) |
+| [Turn Order](scripts/TurnOrder.rb) | A panel on the left in battle: who acts next and how soon (worked out from everyone's action gauge and speed, with spells being cast marked), and every status and buff with its turns left. | Next actions · Status turns · Actions shown (4/6/8) |
+| [Item Effects](scripts/ItemEffects.rb) · Shift | On any item, weapon or armour (menus, shops, equipment, battle items), Shift switches the help box from the description to the exact effects: heals and damage worked out for you, statuses with how long they last, buff sizes, resistances, immunities and the hidden effects in the game's notes. Shift again for the next page or back to the description. | Shift hint |
 
 ### Trackers
 

@@ -280,6 +280,14 @@ module ModMenu
       bool(m, :SHOW_HITS_TAKEN, "Include hits you take", "Also list damage the party takes."),
       cycle(m, :LINES, "Hits shown", "How many recent hits to list.", { 4 => "4", 6 => "6", 8 => "8", 10 => "10" })] end
 
+    setting_mod(l, :ItemEffects, "Item Effects", "Shift on an item or piece of gear shows its exact effects.") do |m| [
+      bool(m, :SHOW_HINT, "Shift hint", "Show the small \"Shift: effects\" note in the corner.")] end
+
+    setting_mod(l, :TurnOrder, "Turn Order", "In battle: who acts next, and turns left on statuses.") do |m| [
+      bool(m, :SHOW_ORDER, "Next actions", "List who acts next and when."),
+      bool(m, :SHOW_EFFECTS, "Status turns", "List statuses and buffs with turns left."),
+      cycle(m, :ORDER_COUNT, "Actions shown", "How many upcoming actions to list.", { 4 => "4", 6 => "6", 8 => "8" })] end
+
     l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11, Shift+F3/F4/F7/F8/F11, J I U H L R B).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
 
