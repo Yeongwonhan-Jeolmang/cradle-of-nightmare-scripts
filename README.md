@@ -19,6 +19,7 @@ Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or co
 - [Ending requirements](#ending-requirements)
 - [Configuring without the menu](#configuring-without-the-menu)
 - [Developer tools](#developer-tools)
+- [Kuroha (katana)](#kuroha-katana)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
 
@@ -224,6 +225,29 @@ The [`dev/`](dev) folder holds a separate developer menu for poking at the game 
 | Num . | Battler inspector (battle), reload changed mods (map) | | |
 
 The menu also has: back to where you were, change log, start a battle (optionally with no rewards), run a common event, give anything, stats, statuses, meters, learn every skill, passability and region grids, performance panel, error catcher, reload mods and a Ruby console.
+
+---
+
+## Kuroha (katana)
+
+A standalone mod in the [`katana/`](katana) folder: an endgame katana with Sekiro-style arts. It isn't part of the script pack or `Scripts.rvdata2`.
+
+**Install:** copy `katana\Graphics` into the game folder (it only adds the katana's icons; its arts use the game's own animation pictures and sounds), then add `katana\Katana.rb` as its own slot directly above **Main**. It doesn't need the pack or the Mod Menu.
+
+**Getting it:** Raven of the Blade (the invasion boss in the Damp Ruins, Nightglow Mines) always drops it. If you've already beaten that boss, it's in your bag the next time you load.
+
+| Art | What it does |
+|---|---|
+| Ichimonji | Heavy overhead strike. High chance to Stagger, and steadies you (clears your Stagger and Stun, immune to both until your next action). |
+| Ichimonji: Double | A harder first strike, then a full Ichimonji on the same enemy. |
+| Ashina Cross | From the sheath, a cross-shaped cut. Always hits, always critical. |
+| Dragon Flash | A draw-cut and its shockwaves: 4 hits on one enemy, through Guard. |
+| Mikiri Counter | A stance: physical hits do half damage, and the first one is answered with a cut that inflicts Bleed (3 turns) and Stagger+. |
+| One Mind | A cut, the click of the sheath, then 5 hits on every enemy, through Guard. |
+| Floating Passage | Flowing slashes on every enemy: two, two more, then a heavier last cut. Cheaper and a little weaker than One Mind, and gives some TP back. |
+| Shadowrush | A long lunging thrust into one enemy: Light Bleed (3 turns), 50% more damage to a bleeding enemy, and you vault off it (much harder to hit until your next action). |
+
+**Uninstall:** just remove the script; saves still load, and the katana is simply gone. One in the bag comes back if you reinstall, an equipped one doesn't, so unequip it first if you might reinstall.
 
 ---
 

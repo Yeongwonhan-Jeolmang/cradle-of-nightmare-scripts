@@ -1,0 +1,757 @@
+#==============================================================================
+# ** Kuroha, the Raven Katana                 Cradle of Nightmare mod (VX Ace)
+#==============================================================================
+#
+#  WHAT IT DOES
+#    Adds an endgame katana with six Sekiro-style arts:
+#      Ichimonji .......... heavy overhead strike; very likely to Stagger,
+#                           and steadies you (clears your own Stagger and
+#                           Stun, immune to both until your next action)
+#      Ichimonji: Double .. an even harder overhead strike, followed by a
+#                           second strike that is a full Ichimonji
+#      Ashina Cross ....... from the sheath, a cross-shaped cut: always
+#                           hits, always critical
+#      Dragon Flash ....... a draw-cut and its shockwaves: 4 hits on one
+#                           enemy, through guard
+#      Mikiri Counter ..... a stance: physical hits do half damage, and the
+#                           first one is answered with a devastating cut
+#                           that inflicts Bleed (3 turns) and Stagger+
+#      One Mind ........... a cut, the click of the sheath, then a storm of
+#                           slashes on every enemy, through guard
+#      Floating Passage ... flowing slashes on every enemy (two, two, then a
+#                           heavier last cut); cheap, and gives some TP back
+#      Shadowrush ......... a long lunging thrust into one enemy: Light Bleed,
+#                           more damage to a bleeding enemy, and you vault off
+#                           it (much harder to hit until your next action)
+#    Its normal attack is a quick katana cut that can Stagger and Bleed.
+#
+#  GETTING IT
+#    Raven of the Blade (the invasion boss in the Damp Ruins, Nightglow
+#    Mines) always drops it. Already beaten it on this save? It's added to
+#    your bag the next time you load.
+#
+#  INSTALL
+#    1. Copy the Graphics folder next to this file into the game folder
+#       (it adds Graphics\System\Katana_Icons.png; nothing is replaced).
+#       The arts' animations use the game's own pictures and sounds.
+#    2. Insert this script in a new slot directly ABOVE "Main".
+#    Works on its own; it doesn't need the script pack or the Mod Menu.
+#
+#  UNINSTALL
+#    Just remove the script. Saves still load: without the mod the katana is
+#    simply gone (its slot reads as empty, the bag hides it). The one in the
+#    bag comes back if you reinstall; an equipped one doesn't, so unequip it
+#    first if you might reinstall.
+#
+#==============================================================================
+
+module Katana
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  DROP_ENEMY = 276                 # Raven of the Blade
+  # Self switches that mean that boss is already beaten (map, event, switch)
+  BEATEN     = [[324, 14, "B"], [324, 14, "C"]]
+  GIVE_IF_ALREADY_BEATEN = true    # give it on load to saves past that boss
+
+  # Database slots the mod uses. They sit past the game's own entries; only
+  # change them if a game update fills those slots.
+  WEAPON_ID  = 600
+  SKILL_BASE = 2100                # 14 skills: 2100-2113
+  STATE_BASE = 1100                # 4 states: 1100-1103
+  ANIM_BASE  = 2100                # 12 animations: 2100-2111
+  ICON_ROW   = 132                 # icons added to the icon sheet at this row
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  ICON         = ICON_ROW * 16     # the katana
+  ICON_SHEATH  = ICON + 1          # sheathed (arts drawn from the sheath)
+
+  # skills
+  ATTACK       = SKILL_BASE        # normal attack while equipped
+  ICHIMONJI    = SKILL_BASE + 1
+  ICHI_DOUBLE  = SKILL_BASE + 2
+  ICHI_FOLLOW  = SKILL_BASE + 3    # Double's second strike (hidden)
+  ASHINA_CROSS = SKILL_BASE + 4
+  DRAGON_FLASH = SKILL_BASE + 5
+  MIKIRI       = SKILL_BASE + 6
+  MIKIRI_CUT   = SKILL_BASE + 7    # the counter (hidden)
+  ONE_MIND     = SKILL_BASE + 8
+  STEADY_SELF  = SKILL_BASE + 9    # Ichimonji's effect on you (hidden)
+  FLOATING     = SKILL_BASE + 10
+  FLOAT_FINAL  = SKILL_BASE + 11   # Floating Passage's last cut (hidden)
+  SHADOWRUSH   = SKILL_BASE + 12
+  VAULT_SELF   = SKILL_BASE + 13   # Shadowrush's vault (hidden)
+  ARTS = [ICHIMONJI, ICHI_DOUBLE, ASHINA_CROSS, DRAGON_FLASH, MIKIRI, ONE_MIND, FLOATING, SHADOWRUSH]
+
+  # states
+  ST_MIKIRI    = STATE_BASE        # Mikiri stance
+  ST_STEADY    = STATE_BASE + 1    # steadied by Ichimonji
+  LIGHT_BLEED  = STATE_BASE + 2    # Shadowrush's bleed (resisted like Bleed)
+  ST_VAULT     = STATE_BASE + 3    # vaulted off the enemy (Shadowrush)
+
+  # the game's states used
+  STUN, BLEED, STAGGER, STAGGER_PLUS, HEMORRHAGE = 8, 28, 37, 42, 27
+
+  # animations
+  A_SLASH, A_ICHI, A_ICHI_DOUBLE, A_ICHI_FOLLOW, A_CROSS, A_DRAGON,
+    A_MIKIRI_STANCE, A_MIKIRI_CUT, A_ONE_MIND, A_FLOATING, A_FLOAT_FINAL,
+    A_SHADOWRUSH = (ANIM_BASE..ANIM_BASE + 11).to_a
+  ANIMS = (ANIM_BASE..ANIM_BASE + 11).to_a
+
+  # The same resistances every weapon of the game has (other weapons'
+  # stance buffs that mustn't carry over).
+  WEAPON_RESISTS = [279, 261, 262, 787, 789, 802, 785, 788, 791, 793]
+
+  #--------------------------------------------------------------------------
+  # * Database objects
+  #--------------------------------------------------------------------------
+  def self.feature(code, data_id, value)
+    f = RPG::BaseItem::Feature.new
+    f.code = code; f.data_id = data_id; f.value = value
+    f
+  end
+
+  def self.effect(code, data_id, value1, value2 = 0.0)
+    e = RPG::UsableItem::Effect.new
+    e.code = code; e.data_id = data_id; e.value1 = value1; e.value2 = value2
+    e
+  end
+  def self.add_state(id, chance); effect(21, id, chance); end
+  def self.remove_state(id);      effect(22, id, 1.0); end
+  def self.flat_damage(amount);   effect(11, 1, 0.0, -amount); end  # extra HP damage, like the game's weapons
+  # Several tries at a state, the way the game's own weapon skills push
+  # Stagger through a boss's resistance (each try: chance x the target's rate).
+  def self.tries(id, chance, n); Array.new(n) { add_state(id, chance) }; end
+
+  # A blank entry (fills the gap between the game's last entry and ours).
+  def self.blank(klass, id)
+    o = klass.new
+    o.id = id if o.respond_to?(:id=)
+    o.name = "" if o.respond_to?(:name=)
+    o
+  end
+
+  # Puts obj at id, padding with blank entries. Refuses to overwrite a slot
+  # the game itself uses (see the settings).
+  def self.place(list, id, obj, klass)
+    old = list[id]
+    if old && old.respond_to?(:name) && !old.name.to_s.empty? && !(old.respond_to?(:note) && old.note.to_s.include?("<katana mod>"))
+      msgbox("Kuroha (katana mod): #{klass.name.split('::').last} slot #{id} is already used by the game (#{old.name}).\nChange the slot numbers at the top of the Katana script.") rescue nil
+      return
+    end
+    (list.size...id).each { |i| list[i] = blank(klass, i) }
+    obj.id = id
+    list[id] = obj
+  end
+
+  def self.skill(id, name, desc, opts)
+    s = RPG::Skill.new
+    s.name = name
+    s.icon_index = opts[:icon] || ICON
+    s.description = desc
+    s.features = []
+    s.note = "<katana mod>\n<无需装备>\n" + (opts[:note] || "")
+    s.stype_id = opts.key?(:stype) ? opts[:stype] : 1
+    s.mp_cost = opts[:mp] || 0
+    s.tp_cost = opts[:tp] || 0
+    s.message1 = opts[:msg] || " uses #{name}!"
+    s.message2 = ""
+    s.required_wtype_id1 = 0
+    s.required_wtype_id2 = 0
+    s.scope = opts[:scope] || 1
+    s.occasion = opts[:occasion] || 1
+    s.speed = opts[:speed] || 0
+    s.success_rate = 100
+    s.repeats = opts[:repeats] || 1
+    s.tp_gain = opts[:tp_gain] || 0
+    s.hit_type = opts.key?(:hit) ? opts[:hit] : 1
+    s.animation_id = opts[:anim] || 0
+    d = RPG::UsableItem::Damage.new
+    d.type = opts[:formula] ? 1 : 0
+    d.element_id = opts[:element] || -1
+    d.formula = opts[:formula] || "0"
+    d.variance = opts[:variance] || 8
+    d.critical = opts[:formula] ? true : false
+    s.damage = d
+    s.effects = opts[:effects] || []
+    place($data_skills, id, s, RPG::Skill)
+  end
+
+  def self.state(id, name, opts)
+    st = RPG::State.new
+    st.name = name
+    st.icon_index = opts[:icon] || ICON
+    st.description = "" if st.respond_to?(:description=)
+    st.features = opts[:features] || []
+    st.note = "<katana mod>\n<state_face = 0>\n" + (opts[:note] || "")
+    st.restriction = 0
+    st.priority = 60
+    st.remove_at_battle_end = true
+    st.remove_by_restriction = false
+    st.auto_removal_timing = 1           # at the end of the bearer's action
+    st.min_turns = st.max_turns = opts[:turns] || 1
+    st.remove_by_damage = false
+    st.chance_by_damage = 100
+    st.remove_by_walking = false
+    st.steps_to_remove = 100
+    st.message1 = opts[:msg] || ""
+    st.message2 = opts[:msg] || ""
+    st.message3 = ""
+    st.message4 = opts[:end_msg] || ""
+    place($data_states, id, st, RPG::State)
+    st
+  end
+
+  #--------------------------------------------------------------------------
+  # * The katana
+  #--------------------------------------------------------------------------
+  def self.add_weapon
+    w = RPG::Weapon.new
+    w.name = "Kuroha"
+    w.icon_index = ICON
+    w.description = "A katana that belonged to the Raven of the Blade. Light, " \
+      "perfectly balanced, and sharp enough to part falling feathers. " \
+      "Its arts ask that you stop hesitating. Normal attack can inflict " \
+      "\\C[21]Stagger\\C[0] and \\C[10]Bleed\\C[0]. High critical chance."
+    w.note = "<katana mod>\n<普通攻击技能: #{ATTACK}>"
+    w.price = 0
+    w.etype_id = 0
+    w.wtype_id = 1
+    w.animation_id = A_SLASH
+    w.params = [0, 0, 110, 10, 0, 0, 12, 5]
+    f = []
+    f << feature(31, 1, 0)                     # physical
+    f << feature(21, 2, 1.25)                  # ATK x125%
+    f << feature(22, 0, 0.08)                  # hit +8%
+    f << feature(22, 2, 0.12)                  # critical +12%
+    f << feature(32, BLEED, 0.15)              # attacks: 15% Bleed
+    ARTS.each { |id| f << feature(43, id, 0) } # the six arts
+    WEAPON_RESISTS.each { |id| f << feature(14, id, 0) }
+    w.features = f
+    place($data_weapons, WEAPON_ID, w, RPG::Weapon)
+  end
+
+  #--------------------------------------------------------------------------
+  # * Skills
+  #--------------------------------------------------------------------------
+  def self.add_skills
+    skill(ATTACK, "Katana Slash", "Deals damage to one enemy.",
+      :stype => 0, :anim => A_SLASH, :tp_gain => 4, :msg => " attacks!",
+      :formula => "15 + a.atk * 5.5 - b.def * 2 + b.mhp * 0.003",
+      :note => "<critical damage: +20%>\n<ce_before_damage: 228>",
+      :effects => [add_state(0, 1.0), add_state(STAGGER, 1.75), flat_damage(100), add_state(HEMORRHAGE, 0.0)])
+
+    skill(ICHIMONJI, "Ichimonji",
+      "A single heavy overhead strike on one enemy, with a strong step forward. " \
+      "High chance to inflict \\C[21]Stagger\\C[0], small chance to \\C[21]Stun\\C[0]. " \
+      "Steadies you: removes your own Stagger and Stun, and you resist both until your next action.",
+      :tp => 20, :anim => A_ICHI, :tp_gain => 2,
+      :formula => "30 + a.atk * 8 - b.def * 2 + b.mhp * 0.004",
+      :note => "<冷却时间 2>\n<critical damage: +15%>\n<使用者効果 #{STEADY_SELF}>",
+      :effects => tries(STAGGER, 10.0, 3) + [add_state(STUN, 0.3), flat_damage(150)])
+
+    skill(ICHI_DOUBLE, "Ichimonji: Double",
+      "Ichimonji perfected with a follow-up strike. The first strike is even heavier; " \
+      "the second is a full Ichimonji. Both have a high chance to inflict \\C[21]Stagger\\C[0]. " \
+      "Steadies you like Ichimonji.",
+      :tp => 30, :anim => A_ICHI_DOUBLE, :tp_gain => 2,
+      :formula => "40 + a.atk * 10 - b.def * 2 + b.mhp * 0.005",
+      :note => "<冷却时间 3>\n<critical damage: +15%>\n<katana follow-up: #{ICHI_FOLLOW}>\n<使用者効果 #{STEADY_SELF}>",
+      :effects => tries(STAGGER, 10.0, 3) + [add_state(STUN, 0.4), flat_damage(180)])
+
+    skill(ICHI_FOLLOW, "Ichimonji", "", :stype => 0, :anim => A_ICHI_FOLLOW, :msg => "",
+      :formula => "30 + a.atk * 8 - b.def * 2 + b.mhp * 0.004",
+      :note => "<critical damage: +15%>",
+      :effects => tries(STAGGER, 10.0, 3) + [add_state(STUN, 0.3), flat_damage(150)])
+
+    skill(ASHINA_CROSS, "Ashina Cross",
+      "From the sheath, draw the blade at high speed and cut a cross into one enemy. " \
+      "\\C[17]Always hits\\C[0] and is \\C[17]always critical\\C[0] (critical damage +60%). " \
+      "Chance to inflict \\C[21]Stagger\\C[0].",
+      :tp => 35, :anim => A_CROSS, :icon => ICON_SHEATH,
+      :formula => "40 + a.atk * 12 - b.def * 2 + b.mhp * 0.005",
+      :note => "<冷却时间 4>\n<絶対命中>\n<critical rate: +100%>\n<critical damage: +60%>",
+      :effects => [add_state(STAGGER, 10.0), flat_damage(200)])
+
+    skill(DRAGON_FLASH, "Dragon Flash",
+      "Draw from the sheath in a single flash and send its shockwaves into one enemy: " \
+      "\\C[17]4 hits\\C[0] that ignore Guard. Each hit can inflict \\C[21]Stagger\\C[0].",
+      :tp => 40, :anim => A_DRAGON, :icon => ICON_SHEATH, :repeats => 4, :element => 8,
+      :formula => "20 + a.atk * 4.2 - b.def * 1.5 + b.mhp * 0.002",
+      :note => "<冷却时间 4>\n<防御状态无视率:100>\n<critical damage: +10%>",
+      :effects => [add_state(STAGGER, 10.0), flat_damage(60)])
+
+    skill(MIKIRI, "Mikiri Counter",
+      "See the attack coming. Until your next action, physical attacks deal \\C[17]half damage\\C[0] " \
+      "to you, and the first one is answered with a devastating cut that inflicts " \
+      "\\C[10]Bleed\\C[0] (3 turns) and \\C[21]Stagger+\\C[0].",
+      :tp => 15, :anim => A_MIKIRI_STANCE, :scope => 11, :hit => 0,
+      :note => "<冷却时间 3>",
+      :effects => [add_state(ST_MIKIRI, 1.0)])
+
+    skill(MIKIRI_CUT, "Mikiri Counter", "", :stype => 0, :anim => A_MIKIRI_CUT, :msg => "",
+      :formula => "40 + a.atk * 10 - b.def * 2 + b.mhp * 0.005",
+      :note => "<絶対命中>\n<critical damage: +30%>",
+      :effects => tries(BLEED, 10.0, 3) + [add_state(STAGGER_PLUS, 10.0), flat_damage(200)])
+
+    skill(ONE_MIND, "One Mind",
+      "One cut, then the blade returns to its sheath, and a storm of slashes falls on " \
+      "\\C[17]every enemy\\C[0] at a god-like speed: \\C[17]5 hits\\C[0] each, ignoring Guard. " \
+      "Each hit can inflict \\C[21]Stagger\\C[0].",
+      :tp => 60, :anim => A_ONE_MIND, :icon => ICON_SHEATH, :scope => 2, :repeats => 5,
+      :formula => "15 + a.atk * 3 - b.def * 1.5 + b.mhp * 0.0015",
+      :note => "<冷却时间 6>\n<消耗mp: 15%>\n<防御状态无视率:100>",
+      :effects => [add_state(STAGGER, 3.0), flat_damage(40)])
+
+    skill(STEADY_SELF, "Steady", "", :stype => 0, :scope => 11, :hit => 0, :msg => "",
+      :effects => [remove_state(STAGGER), remove_state(STUN), add_state(ST_STEADY, 1.0)])
+
+    skill(FLOATING, "Floating Passage",
+      "Flowing, dance-like slashes across \\C[17]every enemy\\C[0]: two, two more, then a heavier last cut. " \
+      "Cheaper and a little weaker than One Mind, and restores some TP. " \
+      "Each slash can inflict \\C[21]Stagger\\C[0], the last cut more likely.",
+      :tp => 30, :anim => A_FLOATING, :scope => 2, :repeats => 4, :tp_gain => 12,
+      :formula => "10 + a.atk * 2.4 - b.def * 1.5 + b.mhp * 0.001",
+      :note => "<冷却时间 3>\n<katana follow-up: #{FLOAT_FINAL}>",
+      :effects => [add_state(STAGGER, 2.0), flat_damage(25)])
+
+    skill(FLOAT_FINAL, "Floating Passage", "", :stype => 0, :scope => 2, :anim => A_FLOAT_FINAL, :msg => "",
+      :formula => "20 + a.atk * 4.5 - b.def * 1.5 + b.mhp * 0.002",
+      :note => "<critical damage: +15%>",
+      :effects => [add_state(STAGGER, 6.0), flat_damage(60)])
+
+    skill(SHADOWRUSH, "Shadowrush",
+      "A long, lunging thrust into one enemy, then vault off it. Inflicts \\C[10]Light Bleed\\C[0] (3 turns) and deals " \
+      "\\C[17]50% more damage\\C[0] to an enemy that is already bleeding (Bleed, Light Bleed or Hemorrhage). " \
+      "The vault leaves you \\C[17]Airborne\\C[0]: much harder to hit until your next action.",
+      :tp => 25, :anim => A_SHADOWRUSH, :icon => ICON,
+      :formula => "(b.state?(#{BLEED}) || b.state?(#{HEMORRHAGE}) || b.state?(#{LIGHT_BLEED}) ? 1.5 : 1.0) * (25 + a.atk * 7 - b.def * 2 + b.mhp * 0.004)",
+      :note => "<冷却时间 3>\n<critical damage: +20%>\n<使用者効果 #{VAULT_SELF}>",
+      :effects => tries(LIGHT_BLEED, 10.0, 2) + [add_state(STAGGER, 3.0), flat_damage(120)])
+
+    skill(VAULT_SELF, "Vault", "", :stype => 0, :scope => 11, :hit => 0, :msg => "",
+      :effects => [add_state(ST_VAULT, 1.0)])
+  end
+
+  #--------------------------------------------------------------------------
+  # * States
+  #--------------------------------------------------------------------------
+  def self.add_states
+    state(ST_MIKIRI, "Mikiri", :icon => ICON_SHEATH, :turns => 2,
+      :msg => " watches for the attack...",
+      :note => "<被动反击技能 #{MIKIRI_CUT}>",
+      :features => [feature(22, 6, 1.0),          # counter rate +100%
+                    feature(23, 6, 0.5)])         # physical damage taken x50%
+    state(ST_STEADY, "Steady", :icon => ICON, :turns => 2,
+      :features => [feature(14, STAGGER, 0), feature(14, STUN, 0)])
+    # Like the game's Bleed, half as strong: 2% HP a turn, Bloodstain/Beast x110%.
+    bleed = $data_states[BLEED]
+    state(LIGHT_BLEED, "Light Bleed", :icon => (bleed ? bleed.icon_index : ICON), :turns => 3,
+      :msg => " is bleeding lightly!", :end_msg => "",
+      :note => "<Element Damage Plus Rate: 16, 10%>",
+      :features => [feature(22, 7, -0.02), feature(11, 16, 1.1), feature(11, 11, 1.1)])
+    $data_states[LIGHT_BLEED].priority = 97 if $data_states[LIGHT_BLEED]
+    state(ST_VAULT, "Airborne", :icon => ICON, :turns => 2,
+      :features => [feature(22, 1, 0.35)])        # evasion +35%
+  end
+
+  #--------------------------------------------------------------------------
+  # * Animations
+  #--------------------------------------------------------------------------
+  # Built from the game's own animation sheets (Graphics\Animations) and the
+  # sounds its swords use, in the game's style: 15 frames a second, like
+  # every other animation. Patterns 0-99 come from the first sheet, 100 and
+  # up from the second.
+  def self.anim(id, name, frames, position, sheet1, hue1, sheet2 = "", hue2 = 0)
+    a = RPG::Animation.new
+    a.name = name
+    a.animation1_name = sheet1
+    a.animation1_hue = hue1
+    a.animation2_name = sheet2
+    a.animation2_hue = hue2
+    a.position = position
+    a.frame_max = frames
+    @cells = Array.new(frames) { [] }
+    @timings = []
+    yield
+    a.frames = @cells.map do |list|
+      fr = RPG::Animation::Frame.new
+      fr.cell_max = list.size
+      t = Table.new(list.size, 8)
+      list.each_with_index { |c, i| 8.times { |k| t[i, k] = c[k] } }
+      fr.cell_data = t
+      fr
+    end
+    a.timings = @timings
+    place($data_animations, id, a, RPG::Animation)
+  end
+
+  # pattern on frame f (16 at most per frame); blend 1 = add, like the game's
+  def self.cell(f, pattern, x = 0, y = 0, zoom = 100, angle = 0, mirror = 0, opacity = 255, blend = 1)
+    return if f < 0 || f >= @cells.size || @cells[f].size >= 16
+    @cells[f] << [pattern, x.round, y.round, zoom.round, angle.round, mirror, opacity.round, blend]
+  end
+
+  # one pattern per frame, starting at f
+  def self.run(f, patterns, x = 0, y = 0, zoom = 100, angle = 0, mirror = 0, opacity = 255)
+    patterns.each_with_index { |p, i| cell(f + i, p, x, y, zoom, angle, mirror, opacity) }
+  end
+
+  def self.se(f, name, volume = 80, pitch = 100)
+    timing(f, RPG::SE.new(name, volume, pitch), 0, nil, 0)
+  end
+
+  # scope: 1 target, 2 screen
+  def self.flash(f, scope, rgba, duration)
+    timing(f, RPG::SE.new("", 100, 100), scope, Color.new(*rgba), duration)
+  end
+
+  def self.timing(f, sound, scope, color, duration)
+    t = RPG::Animation::Timing.new
+    t.frame = f; t.se = sound; t.flash_scope = scope
+    t.flash_color = color || Color.new(255, 255, 255, 255); t.flash_duration = duration
+    @timings << t
+  end
+
+  def self.add_animations
+    # Normal attack: a white diagonal cut (Sword11) and a pale hit.
+    anim(A_SLASH, "Katana: Slash", 9, 1, "Sword11", 0, "30FPS_AC2Q006_Hit", 200) do
+      run(0, [15, 16, 17, 18, 19], 0, 0, 110)
+      run(2, [100, 101, 102, 103, 104], 0, 0, 70)
+      se(0, "Sword4", 65, 100)
+      se(1, "Slash1", 50, 120)
+      se(1, "Slash7", 60, 110)
+      flash(2, 1, [255, 255, 255, 102], 5)
+    end
+
+    # Ichimonji: one heavy downward cleave (blue) and a burst where it lands.
+    anim(A_ICHI, "Katana: Ichimonji", 15, 1, "30FPS_AC2Q004_Cleave", 180, "30FPS_AC2Q002_Blow", 320) do
+      run(0, (0..12).to_a, 0, -20, 150)
+      run(5, (106..112).to_a, 0, 30, 120)
+      se(0, "Sword4", 60, 90)
+      se(1, "風切り音（重）", 70, 100)
+      se(4, "斩 (9)", 85, 90)
+      se(4, "刀剑碰撞2", 55, 90)
+      flash(4, 1, [255, 255, 255, 102], 6)
+      flash(4, 2, [255, 255, 255, 25], 4)
+    end
+
+    # Ichimonji: Double, first strike: the same cleave, bigger and heavier.
+    anim(A_ICHI_DOUBLE, "Katana: Ichimonji Double", 15, 1, "30FPS_AC2Q004_Cleave", 180, "30FPS_AC2Q002_Blow", 320) do
+      run(0, (0..12).to_a, 0, -26, 175)
+      run(5, (106..112).to_a, 0, 34, 145)
+      se(0, "Sword4", 65, 85)
+      se(1, "風切り音（重）", 80, 90)
+      se(4, "斩 (9)", 95, 80)
+      se(4, "刀剑碰撞2", 65, 80)
+      flash(4, 1, [255, 255, 255, 120], 7)
+      flash(4, 2, [255, 255, 255, 34], 5)
+    end
+
+    # Ichimonji: Double, follow-up: a quicker second cleave from the other side.
+    anim(A_ICHI_FOLLOW, "Katana: Ichimonji (follow-up)", 12, 1, "30FPS_AC2Q004_Cleave", 180, "30FPS_AC2Q002_Blow", 320) do
+      run(0, (2..12).to_a, 16, -20, 150, 0, 1)
+      run(3, (106..112).to_a, 0, 30, 120)
+      se(0, "風切り音（重）", 70, 110)
+      se(2, "斩 (9)", 90, 95)
+      se(2, "剣打ち合い (5)", 55, 80)
+      flash(2, 1, [255, 255, 255, 102], 6)
+    end
+
+    # Ashina Cross: the sheathed stance (click), the draw, two thin cuts in a
+    # cross (tktk_Sword_2), then the X itself (tktk_Sword_4).
+    anim(A_CROSS, "Katana: Ashina Cross", 16, 1, "tktk_Sword_4", 0, "tktk_Sword_2", 0) do
+      run(0, [0, 1, 1, 0], -70, 10, 60)
+      run(4, [100, 101, 102, 103, 104], 0, 0, 220, 45)
+      run(5, [100, 101, 102, 103, 104], 0, 0, 220, -45)
+      run(6, [7, 8, 9, 10, 11], 0, 0, 170)
+      se(0, "Equip3", 60, 90)
+      se(4, "Sword4", 70, 110)
+      se(5, "Slash1", 60, 120)
+      se(6, "斩 (9)", 90, 100)
+      se(6, "刀剑碰撞2", 60, 100)
+      flash(6, 1, [255, 255, 255, 120], 6)
+      flash(6, 2, [255, 255, 255, 34], 5)
+    end
+
+    # Dragon Flash: the click of the sheath, a horizontal draw-flash, and four
+    # shockwaves (the flash, flying in) that burst on the target (tktk_Sword_44).
+    anim(A_DRAGON, "Katana: Dragon Flash", 26, 1, "tktk_Sword_10", 0, "tktk_Sword_44", 0) do
+      run(0, [1, 1, 1], -160, 0, 60)
+      run(3, [1, 2, 3, 4, 5, 6], 0, 0, 220)
+      [4, 8, 12, 16].each_with_index do |start, k|
+        [1, 2, 2].each_with_index { |p, i| cell(start + i, p, -220 + i * 75, 0, k == 3 ? 170 : 140) }
+        hit = start + 3
+        run(hit, k == 3 ? (101..108).to_a : [101, 102, 103, 104, 105], 0, 0, k == 3 ? 150 : 115)
+        se(hit, k == 3 ? "刀剑碰撞2" : "斩 (9)", 80, k == 3 ? 85 : 100 + k * 5)
+        se(hit, "Slash1", 45, 120 + k * 5) unless k == 3
+        flash(hit, 1, [255, 255, 255, 102], 4)
+      end
+      se(0, "Equip3", 60, 90)
+      se(3, "Sword4", 75, 90)
+      se(3, "Slash10", 60, 100)
+      flash(19, 2, [200, 240, 255, 40], 5)
+    end
+
+    # Mikiri stance (on you; in the middle of the screen): the red eye glint
+    # of the game's Focus Stance.
+    anim(A_MIKIRI_STANCE, "Katana: Mikiri", 12, 3, "SD-眼", 0) do
+      run(2, [0, 1, 2, 3, 4], 0, 0, 250)
+      se(0, "Equip3", 60, 90)
+      se(2, "Sword4", 55, 85)
+      se(2, "冰冻 (4)", 50, 150)
+      se(2, "Saint9", 60, 120)
+      se(3, "金属 (2)", 60, 50)
+      flash(2, 2, [187, 0, 17, 75], 10)
+    end
+
+    # Mikiri counter: the clash, a stomp, then a red cut through the enemy.
+    anim(A_MIKIRI_CUT, "Katana: Mikiri Counter", 16, 1, "tktk_Sword_35", 0, "30FPS_AC2Q006_Hit", 0) do
+      run(0, [100, 101, 102, 103, 104], 0, 30, 80)
+      run(3, (1..12).to_a, 0, 0, 160)
+      se(0, "剣打ち合い (5)", 75, 100)
+      se(0, "VD_盾で攻撃を防ぐ_03s", 55, 85)
+      se(3, "刀斩 血", 90, 100)
+      se(5, "血しぶき・飛び散る01", 70, 100)
+      flash(0, 1, [255, 255, 255, 102], 3)
+      flash(4, 1, [255, 50, 50, 120], 6)
+    end
+
+    # One Mind: one wide cut, the click of the sheath, then the storm of
+    # slashes (tktk_Sword_24) across the whole field.
+    anim(A_ONE_MIND, "Katana: One Mind", 34, 3, "tktk_Sword_24", 0, "tktk_Sword_2", 0) do
+      run(0, [100, 101, 102, 103, 104], 0, 0, 450, 10)
+      [[-180, -30, 12], [0, 10, 9], [180, -20, 15]].each do |x, y, start|
+        run(start, (0..14).to_a, x, y, 200)
+      end
+      rng = Random.new(42)
+      (10..26).each do |f|
+        run(f, [101, 102, 103], rng.rand(460) - 230, rng.rand(220) - 110, 180 + rng.rand(80), rng.rand(180)) if f.even?
+        se(f, ["Slash1", "Sword4", "斩 (9)"][f % 3], 55, 90 + rng.rand(50)) if f.even?
+      end
+      se(0, "Sword4", 80, 90)
+      se(1, "Slash10", 65, 100)
+      se(6, "Equip3", 70, 110)
+      se(7, "金属 (2)", 60, 50)
+      se(29, "刀剑碰撞2", 85, 80)
+      flash(1, 2, [255, 255, 255, 25], 4)
+      flash(29, 2, [255, 255, 255, 68], 8)
+    end
+
+    # Floating Passage: flowing slashes across the field, two, then two more
+    # (blue, then white, Sword11), alternating sides like a dance.
+    anim(A_FLOATING, "Katana: Floating Passage", 14, 3, "Sword11", 0) do
+      run(0, [0, 1, 2, 3, 4], -150, 0, 190)
+      run(2, [6, 7, 8, 9, 10], 40, -10, 190, 0, 1)
+      run(7, [15, 16, 17, 18, 19], 150, 10, 210, 20)
+      run(9, [21, 22, 23, 24, 25], -40, 0, 210, -20, 1)
+      se(0, "Sword4", 60, 110)
+      se(2, "Slash1", 55, 125)
+      se(7, "Sword4", 60, 100)
+      se(9, "Slash1", 55, 120)
+      [0, 2, 7, 9].each { |f| flash(f + 1, 1, [255, 255, 255, 85], 3) }
+    end
+
+    # Floating Passage, the last cut: one wide curved slash and its sparkle (Sword10).
+    anim(A_FLOAT_FINAL, "Katana: Floating Passage (last cut)", 14, 3, "Sword10", 0) do
+      run(0, [0, 1, 2, 3, 4], 0, 0, 320)
+      run(4, (5..13).to_a, 0, 0, 240)
+      se(0, "風切り音（重）", 65, 110)
+      se(1, "斩 (9)", 85, 95)
+      se(1, "Slash7", 60, 100)
+      flash(1, 1, [255, 255, 255, 102], 5)
+      flash(1, 2, [255, 255, 255, 34], 5)
+    end
+
+    # Shadowrush: a dash, the thrust driving in (tktk_Sword_4), a bloody burst.
+    anim(A_SHADOWRUSH, "Katana: Shadowrush", 14, 1, "tktk_Sword_4", 0, "30FPS_AC2Q006_Hit", 0) do
+      run(0, [0, 0], -230, 0, 100)
+      [1, 2, 3, 4, 5].each_with_index { |p, i| cell(1 + i, p, -200 + i * 45, 0, 180) }
+      run(6, [6], 10, 0, 170)                       # the tip driving through (no cross: that is Ashina Cross)
+      run(6, [100, 101, 102, 103, 104, 105], 10, 0, 110)
+      se(0, "風切り音（重）", 70, 120)
+      se(5, "Sword4", 70, 120)
+      se(5, "刀斩 血", 85, 110)
+      se(7, "血しぶき・飛び散る01", 60, 110)
+      flash(6, 1, [255, 60, 60, 120], 5)
+    end
+  end
+
+  #--------------------------------------------------------------------------
+  # * Boss drop
+  #--------------------------------------------------------------------------
+  def self.add_drop
+    e = $data_enemies[DROP_ENEMY]
+    return unless e
+    return if e.drop_items.any? { |d| d.kind == 2 && d.data_id == WEAPON_ID }
+    d = e.drop_items.find { |x| x.kind == 0 }
+    unless d
+      d = RPG::Enemy::DropItem.new
+      e.drop_items << d
+    end
+    d.kind = 2; d.data_id = WEAPON_ID; d.denominator = 1
+  end
+
+  #--------------------------------------------------------------------------
+  # * Lookups
+  #--------------------------------------------------------------------------
+  def self.follow_up(item)
+    return nil unless item.is_a?(RPG::Skill) && item.note.include?("<katana follow-up:")
+    item.note[/<katana follow-up:\s*(\d+)>/, 1].to_i
+  end
+
+  def self.beaten?
+    BEATEN.any? { |k| $game_self_switches[k] }
+  end
+
+  def self.owned?
+    $game_party.has_item?($data_weapons[WEAPON_ID], true)
+  end
+
+  # English status names for the game's Observe command and other help.
+  def self.add_state_help
+    return unless defined?(StateHelp) && StateHelp.const_defined?(:States)
+    StateHelp::States[ST_MIKIRI] = "<Mikiri>\nPhysical damage taken*50% / The next physical attack is countered with " \
+      "Mikiri Counter: Bleed (3 turns) and Stagger+"
+    StateHelp::States[ST_STEADY] = "<Steady>\nImmune to Stagger and Stun until your next action"
+    StateHelp::States[LIGHT_BLEED] = "<Light Bleed>\nLose a little HP / Bloodstain*110% / Beast*110%"
+    StateHelp::States[ST_VAULT] = "<Airborne>\nEvasion +35% until your next action"
+  end
+end
+
+#==============================================================================
+# The katana's data is added as each database file loads, before any other
+# script reads it, so notes, cooldowns, counters etc. all see it.
+#==============================================================================
+alias katana_load_data load_data
+def load_data(filename)
+  data = katana_load_data(filename)
+  case File.basename(filename.to_s)
+  when /\A(BT_)?Animations\.rvdata2\z/ then $data_animations = data; Katana.add_animations
+  when /\A(BT_)?Skills\.rvdata2\z/     then $data_skills = data; Katana.add_skills
+  when /\A(BT_)?States\.rvdata2\z/     then $data_states = data; Katana.add_states
+  when /\A(BT_)?Weapons\.rvdata2\z/    then $data_weapons = data; Katana.add_weapon
+  when /\A(BT_)?Enemies\.rvdata2\z/    then $data_enemies = data; Katana.add_drop
+  end
+  data
+end
+
+#==============================================================================
+# Icons: the katana's two icons are added to the icon sheet.
+#==============================================================================
+module Cache
+  class << self
+    alias katana_system system
+    def system(filename)
+      bmp = katana_system(filename)
+      return bmp unless filename == "Iconset"
+      return @katana_iconset if @katana_iconset && !@katana_iconset.disposed? && @katana_source.equal?(bmp)
+      extra = katana_system("Katana_Icons") rescue nil
+      return bmp unless extra
+      rows = [bmp.height / 24 + (bmp.height % 24 > 0 ? 1 : 0), Katana::ICON_ROW + 1].max
+      big = Bitmap.new(bmp.width, rows * 24)
+      big.blt(0, 0, bmp, bmp.rect)
+      big.blt(0, Katana::ICON_ROW * 24, extra, extra.rect)
+      @katana_iconset.dispose if @katana_iconset && !@katana_iconset.disposed?
+      @katana_source = bmp
+      @katana_iconset = big
+    end
+  end
+end
+
+#==============================================================================
+# Ichimonji: Double's second strike, and the end of the Mikiri stance.
+#==============================================================================
+class Scene_Battle < Scene_Base
+  alias katana_invoke_item invoke_item
+  def invoke_item(target, item)
+    @katana_hit << target if @katana_hit && !@katana_following
+    katana_invoke_item(target, item)
+  end
+
+  alias katana_use_item use_item
+  def use_item
+    action = @subject && @subject.current_action
+    item = action && action.item
+    @katana_hit = []
+    katana_use_item
+    follow = item && Katana.follow_up(item)
+    katana_follow_up($data_skills[follow]) if follow
+    @katana_hit = nil
+  end
+
+  # The second strike: the same enemy again, if it's still standing.
+  def katana_follow_up(skill)
+    return unless skill && @subject && @subject.alive?
+    targets = @katana_hit.uniq.select { |t| t.alive? && t.exist? }
+    return if targets.empty?
+    @katana_following = true
+    show_animation(targets, skill.animation_id)
+    targets.each { |t| skill.repeats.times { invoke_item(t, skill) } }
+    refresh_status
+  ensure
+    @katana_following = false
+  end
+
+  alias katana_invoke_counter_attack invoke_counter_attack
+  def invoke_counter_attack(target, item)
+    katana_invoke_counter_attack(target, item)
+    target.remove_state(Katana::ST_MIKIRI) if target.state?(Katana::ST_MIKIRI)   # one counter per stance
+  end
+end
+
+#==============================================================================
+# Getting it: from the boss, or on load if that boss is already beaten.
+#==============================================================================
+class Game_System
+  attr_accessor :katana_given
+end
+
+class Scene_Map < Scene_Base
+  alias katana_post_start post_start
+  def post_start
+    katana_post_start
+    katana_give_if_beaten
+  end
+
+  def katana_give_if_beaten
+    return unless Katana::GIVE_IF_ALREADY_BEATEN
+    return if $game_system.katana_given
+    return unless Katana.beaten?
+    $game_system.katana_given = true
+    return if Katana.owned?
+    $game_party.gain_item($data_weapons[Katana::WEAPON_ID], 1)
+    $game_message.add("You find \\C[17]Kuroha\\C[0], the Raven of the Blade's katana.")
+  end
+end
+
+class Game_Party < Game_Unit
+  alias katana_gain_item gain_item
+  def gain_item(item, amount, *rest)            # other scripts add arguments
+    katana_gain_item(item, amount, *rest)
+    $game_system.katana_given = true if item && amount > 0 && item.is_a?(RPG::Weapon) && item.id == Katana::WEAPON_ID && $game_system
+  end
+end
+
+Katana.add_state_help
+
+#==============================================================================
+# Light Bleed is resisted exactly like the game's Bleed (bosses shrug both off
+# the same way).
+#==============================================================================
+class Game_BattlerBase
+  alias katana_state_rate state_rate
+  def state_rate(state_id)
+    katana_state_rate(state_id == Katana::LIGHT_BLEED ? Katana::BLEED : state_id)
+  end
+
+  alias katana_state_resist? state_resist?
+  def state_resist?(state_id)
+    return katana_state_resist?(Katana::BLEED) || katana_state_resist?(state_id) if state_id == Katana::LIGHT_BLEED
+    katana_state_resist?(state_id)
+  end
+end

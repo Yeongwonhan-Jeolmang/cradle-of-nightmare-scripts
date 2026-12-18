@@ -133,7 +133,7 @@ module RPG
   class UsableItem < BaseItem
     attr_accessor :scope, :occasion, :speed, :success_rate, :repeats, :tp_gain, :hit_type, :animation_id, :damage, :effects
     class Damage; attr_accessor :type, :element_id, :formula, :variance, :critical; end
-    class Effect; attr_accessor :code, :data_id, :value1, :value2; end
+    class Effect; attr_accessor :code, :data_id, :value1, :value2; def initialize(c = 0, d = 0, v1 = 0, v2 = 0); @code, @data_id, @value1, @value2 = c, d, v1, v2; end; end   # as RGSS's
     def for_opponent?; false; end; def for_friend?; false; end
   end
   class Skill < UsableItem; attr_accessor :stype_id, :mp_cost, :tp_cost, :message1, :message2, :required_wtype_id1, :required_wtype_id2; end
