@@ -27,6 +27,16 @@
 #    gauge starts again from zero. The order is those times sorted.
 #    Status names are the game's own English ones (as "Observe" shows).
 #
+#  STAYING OUT OF THE WAY
+#    The panel stays clear of the Attack/Skill/Item menu, hides while a
+#    skill or item list or a message is open, and ends above the party's
+#    status bar (the list is shortened to fit).
+#    It never covers an enemy or the boss HP bar: it goes to whichever side
+#    of the enemies has room, narrower if it has to, and moves when an
+#    enemy dies or appears. Where the only room is the battle menu's spot,
+#    it hides while the menu is open; where enemies leave no room at all
+#    (a few big bosses and crowded fights), it stays hidden until they do.
+#
 #  INSTALL
 #    Insert a new slot directly ABOVE "Main" (the very last script), and
 #    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
@@ -45,9 +55,11 @@ module TurnOrder
   ORDER_COUNT  = 6     # how many upcoming actions to list
   MAX_EFFECT_LINES = 8 # effects list is cut after this many lines
 
-  PANEL_X      = 0     # where the panel sits (below the battle messages)
+  PANEL_X      = 0     # where the panel sits (below the battle messages);
+                       # it moves right of the battle menu while that's open
   PANEL_Y      = 148
   PANEL_WIDTH  = 250
+  MIN_WIDTH    = 130   # narrowest it gets beside the enemies; with less room it hides
   FONT_SIZE    = 15
   REFRESH_EVERY = 10   # frames between updates (the panel only redraws when its text changed)
 
@@ -63,6 +75,55 @@ module TurnOrder
   #============================================================================
 
   PARAMS = ["Max HP", "Max MP", "ATK", "DEF", "MAT", "MDF", "AGI", "LUK"]
+  ENEMY_GAP = 8        # space kept between the panel and an enemy
+  BOSS_BAR = [374, 30, 19]   # boss HP bar: width, room above it (name), height
+
+  # The visible part of a picture (alpha over 40), worked out once per
+  # picture: [left, top, right, bottom] inside rect, or nil if all clear.
+  # Scans in from each edge and stops at the first visible pixel.
+  def self.visible_box(bm, r)
+    @boxes ||= {}
+    key = [bm.object_id, bm.width, bm.height, r.x, r.y, r.width, r.height]
+    return @boxes[key] if @boxes.key?(key)
+    @boxes.clear if @boxes.size > 256
+    seen = lambda do |x0, y0, x1, y1, step|
+      (y0...y1).step(step) { |y| (x0...x1).step(step) { |x| return true if bm.get_pixel(x, y).alpha > 40 } }
+      false
+    end
+    x0, y0, x1, y1 = r.x, r.y, r.x + r.width, r.y + r.height
+    l = x0; l += 2 while l < x1 && !seen.call(l, y0, l + 1, y1, 3)
+    return @boxes[key] = nil if l >= x1
+    rt = x1; rt -= 2 while rt > l && !seen.call(rt - 1, y0, rt, y1, 3)
+    t = y0; t += 2 while t < y1 && !seen.call(l, t, rt, t + 1, 3)
+    b = y1; b -= 2 while b > t && !seen.call(l, b - 1, rt, b, 3)
+    @boxes[key] = [l - r.x, t - r.y, rt - r.x, b - r.y]
+  end
+
+  # Where an enemy is on screen: [left, top, right, bottom], or nil.
+  def self.enemy_rect(sp)
+    bm = sp.bitmap
+    return nil if !bm || bm.disposed? || !sp.visible || sp.opacity == 0
+    r = sp.src_rect
+    r = bm.rect if r.width <= 0 || r.height <= 0
+    box = visible_box(bm, r)
+    return nil unless box
+    box = [r.width - box[2], box[1], r.width - box[0], box[3]] if sp.mirror
+    zx, zy = sp.zoom_x, sp.zoom_y
+    vx = sp.viewport ? sp.viewport.rect.x - sp.viewport.ox : 0
+    vy = sp.viewport ? sp.viewport.rect.y - sp.viewport.oy : 0
+    x0 = sp.x + vx - sp.ox * zx
+    y0 = sp.y + vy - sp.oy * zy
+    # out to a grid of 8, so breathing and shaking don't move the panel
+    [((x0 + box[0] * zx) / 8).floor * 8, ((y0 + box[1] * zy) / 8).floor * 8,
+     ((x0 + box[2] * zx) / 8).ceil * 8, ((y0 + box[3] * zy) / 8).ceil * 8]
+  end
+
+  # The boss HP bar (and the name above it) while it's showing.
+  def self.boss_bar_rect
+    m = $game_system.boss_hp_meter rescue nil
+    return nil unless m && m[2]
+    [m[0], m[1] - BOSS_BAR[1], m[0] + BOSS_BAR[0], m[1] + BOSS_BAR[2]]
+  end
 
   # Reads a setting: from the Mod Menu if it's installed, else from above.
   def self.opt(name)
@@ -186,14 +247,24 @@ end
 # ** Window_TurnOrder
 #==============================================================================
 class Window_TurnOrder < Window_Base
-  def initialize
-    super(TurnOrder::PANEL_X, TurnOrder::PANEL_Y, TurnOrder::PANEL_WIDTH, Graphics.height - TurnOrder::PANEL_Y)
+  # bottom: where the panel must end (the top of the status bar).
+  # dodge:  windows to stay right of while they're open (the battle menu).
+  # cover:  windows that hide the panel while they're open (skill/item lists).
+  # enemies: returns the enemy sprites, to stay clear of them.
+  def initialize(bottom = Graphics.height, dodge = [], cover = [], enemies = nil)
+    @bottom = bottom
+    @enemy_sprites = enemies
+    super(TurnOrder::PANEL_X, TurnOrder::PANEL_Y, TurnOrder::PANEL_WIDTH, [bottom - TurnOrder::PANEL_Y, 64].max)
     self.opacity = 0
     self.back_opacity = 0
     self.z = 240
+    @dodge = dodge.compact
+    @cover = cover.compact
     @wait = 0
     @rows = nil
-    refresh
+    # Hidden and blank until the first update: the battle's opening frame is
+    # shown before any update runs, and the mod may be switched off.
+    self.visible = false
   end
 
   def line_height
@@ -202,12 +273,97 @@ class Window_TurnOrder < Window_Base
 
   def update
     super
-    self.visible = TurnOrder.opt(:ENABLED) && TurnOrder.available? && !$game_message.visible
-    return unless visible
+    show = TurnOrder.opt(:ENABLED) && TurnOrder.available? && !$game_message.visible && !covered?
+    show &&= place
+    unless show
+      self.visible = false
+      @wait = 0          # up to date again before it's next shown
+      return
+    end
     @wait -= 1
-    return if @wait > 0
-    @wait = TurnOrder::REFRESH_EVERY
-    refresh
+    if @wait <= 0
+      @wait = TurnOrder::REFRESH_EVERY
+      refresh
+    end
+    self.visible = true
+  end
+
+  def open_window?(w)
+    !w.disposed? && w.visible && w.openness > 0
+  end
+
+  # A skill or item list is open (they span the whole width).
+  def covered?
+    @cover.any? { |w| open_window?(w) }
+  end
+
+  # Enemies on screen now (alive and showing), as screen rects.
+  def enemy_rects
+    sprites = @enemy_sprites ? @enemy_sprites.call : nil
+    return [] unless sprites
+    sprites.map { |sp|
+      b = sp.battler rescue nil
+      next nil unless b && b.enemy? && b.alive? && b.exist?
+      TurnOrder.enemy_rect(sp)
+    }.compact
+  end
+
+  # Picks where the panel goes this frame; false = nowhere it fits.
+  # No enemies showing: the left edge, right of the battle menu while that's
+  # open. Otherwise: the widest clear strip beside the enemies, as wide as
+  # fits, and ending above the boss HP bar if it would reach it. The battle
+  # menu's spot is kept clear even while it's closed, so the panel doesn't jump
+  # when it opens; if that leaves too little room, the panel uses that
+  # spot and hides while the menu is open instead.
+  def place
+    enemies = enemy_rects
+    open_menus = @dodge.select { |w| open_window?(w) }
+    spot = nil
+    unless enemies.empty?
+      parked = @dodge.select { |w| !w.disposed? && w.x < Graphics.width }   # on screen, open or not
+      spot = layout(enemies, parked)
+    end
+    spot ||= layout(enemies, open_menus)
+    return false unless spot
+    resize(*spot)
+    true
+  end
+
+  # [x, width, height] for the panel clear of these enemies and menus, or nil.
+  def layout(enemies, menus)
+    top = TurnOrder::PANEL_Y
+    walls = menus.map { |w| [w.x, w.y, w.x + w.width, w.y + w.height] }
+    walls += enemies.map { |l, t, r, b| [l - TurnOrder::ENEMY_GAP, t, r + TurnOrder::ENEMY_GAP, b] }
+    walls = walls.select { |l, t, r, b| t < @bottom && b > top }   # beside the panel's rows only
+    # clear strips across the screen
+    gaps = []
+    edge = 0
+    walls.sort.each do |l, t, r, b|
+      gaps << [edge, l] if l > edge
+      edge = [edge, r].max
+    end
+    gaps << [edge, Graphics.width] if Graphics.width > edge
+    gaps = gaps.map { |a, b| [[a.ceil, 0].max, [b.floor, Graphics.width].min] }.select { |a, b| b > a }
+    gap = enemies.empty? ? gaps.first : (gaps.find { |a, b| b - a >= TurnOrder::PANEL_WIDTH } || gaps.max_by { |a, b| b - a })
+    return nil unless gap
+    w = [TurnOrder::PANEL_WIDTH, gap[1] - gap[0]].min
+    return nil if w < (enemies.empty? ? 64 : TurnOrder::MIN_WIDTH)
+    nx = !enemies.empty? && gap[1] == Graphics.width && gap[0] > 0 ? Graphics.width - w : gap[0]   # right of the enemies: hug the screen edge
+    bottom = @bottom
+    bar = TurnOrder.boss_bar_rect
+    bottom = [bottom, bar[1]].min if bar && bar[0] < nx + w && bar[2] > nx && bar[3] > top
+    return nil if bottom - top < line_height * 2 + standard_padding * 2
+    [nx, w, bottom - top]
+  end
+
+  def resize(nx, w, h)
+    self.x = nx
+    return if w == width && h == height
+    self.width = w
+    self.height = h
+    create_contents
+    @rows = nil          # draw again at the new size
+    @wait = 0
   end
 
   # The panel's text; drawn again only when it changed.
@@ -244,6 +400,8 @@ class Window_TurnOrder < Window_Base
     y = 0
     lines = 0
     rows.each do |r|
+      room = (contents.height - y) / line_height   # lines that still fit
+      break if room < (r[0] == :head ? 2 : 1)       # no heading without a line under it
       case r[0]
       when :head
         y = draw_back(y, 1) { |yy| text(4, yy, r[1], TurnOrder::HEADER_COLOR) }
@@ -251,7 +409,7 @@ class Window_TurnOrder < Window_Base
         break if lines >= TurnOrder::MAX_EFFECT_LINES
         name_col = r[1] == :ally ? TurnOrder::ALLY_COLOR : TurnOrder::ENEMY_COLOR
         wrapped = wrap("#{r[2]}: #{r[3]}", contents.width - 16)
-        wrapped = wrapped[0, TurnOrder::MAX_EFFECT_LINES - lines]
+        wrapped = wrapped[0, [TurnOrder::MAX_EFFECT_LINES - lines, room].min]
         lines += wrapped.size
         y = draw_back(y, wrapped.size) do |yy|
           wrapped.each_with_index do |s, i|
@@ -267,7 +425,7 @@ class Window_TurnOrder < Window_Base
       else
         col = r[3] ? TurnOrder::CAST_COLOR : (r[0] == :ally ? TurnOrder::ALLY_COLOR : TurnOrder::ENEMY_COLOR)
         y = draw_back(y, 1) do |yy|
-          tag = r[3] ? "  casting" : ""
+          tag = r[3] && contents.width >= 200 ? "  casting" : ""   # narrow: the blue colour alone says it
           tw = text_size(r[2] + tag).width + 6
           text(12, yy, r[1], col, contents.width - 12 - tw)
           text(contents.width - tw, yy, r[2] + tag, r[3] ? TurnOrder::CAST_COLOR : normal_color, tw - 4, 2)
@@ -309,6 +467,9 @@ class Scene_Battle < Scene_Base
   alias turnorder_create_all_windows create_all_windows
   def create_all_windows
     turnorder_create_all_windows
-    @turnorder_window = Window_TurnOrder.new
+    bottom = (@info_viewport.rect.y rescue nil) || Graphics.height
+    @turnorder_window = Window_TurnOrder.new(bottom, [@actor_command_window, @party_command_window],
+                                             [@skill_window, @item_window],
+                                             lambda { @spriteset && @spriteset.instance_variable_get(:@enemy_sprites) })
   end
 end

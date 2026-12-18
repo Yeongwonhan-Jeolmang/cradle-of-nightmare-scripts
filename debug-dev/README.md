@@ -109,7 +109,7 @@ into a PNG using the window skin and font from your game folder. Run these in `e
 | Command | Screens |
 |---|---|
 | `$env:SCENE = "fang"` then `ruby ui_new.rb` | `battle` (Damage Log and a Charge Warning label in a fight), `ending` (Ending Tracker), `fang` (Fang Yu Tracker) |
-| `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary`, `effects` (Item Effects help boxes), `turnorder` (Turn Order panel) |
+| `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary`, `effects` (Item Effects help boxes), `turnorder` (Turn Order panel), `turnorder_menu` (Turn Order with the battle menu open) |
 | `$env:SCENE = "menu"` then `ruby ui_dev.rb` | Developer tools: `warning`, `menu`, `inspector` (Event inspector), `browser` (switch & variable browser), `panels` (tile info, watch list, performance) |
 | `ruby ui_scenes.rb ..\..\Scripts.rvdata2 menu` | `menu` (Mod Menu), `menu_missing` (with three mods not installed), `souls` (Soul Editor), `teleport` (Flower Basket Teleport), `giversouls` (Item Giver's Boss Souls tab), `tracker` (Boss Tracker), `bossdrops` (a boss's drops), `weak 78` (Enemy Weakness for enemy 78; any enemy id) |
 

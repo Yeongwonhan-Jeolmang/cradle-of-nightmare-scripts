@@ -1,5 +1,5 @@
 # Screens of the newer mods with a believable save, for the renderer.
-#   SCENE=backlog (or route, route_rooms, bestiary, effects, turnorder) ruby ui_newmods.rb
+#   SCENE=backlog (or route, route_rooms, bestiary, effects, turnorder, turnorder_menu) ruby ui_newmods.rb
 $KEYS_DOWN = []
 $NO_EXIT = true
 require_relative 'standalone'
@@ -49,7 +49,7 @@ when 'effects'
     w.set_item(item)
     page.times { ItemEffects.page += 1; w.ie_show }
   end
-when 'turnorder'
+when 'turnorder', 'turnorder_menu'
   $game_troop.setup(1)
   $game_troop.members.each(&:appear)
   $game_party.instance_variable_set(:@in_battle, true)
@@ -58,7 +58,16 @@ when 'turnorder'
   $game_troop.members[0].add_state(8)
   e = $game_troop.members[1]
   e.instance_variable_set(:@chant_type, 1); e.instance_variable_set(:@chant_count, 0); e.instance_variable_set(:@max_chant_count, 900)
-  Window_TurnOrder.new
+  menu = nil
+  if which == 'turnorder_menu'   # the battle menu where the game puts it (bottom edge at y 320)
+    menu = Class.new(Window_Command) {
+      def window_width; 120; end
+      def make_command_list; %w[Attack Skill Guard Item Escape].each { |c| add_command(c, :ok) }; end
+    }.new(0, 0)
+    menu.y = 320 - menu.height
+  end
+  w = Window_TurnOrder.new(367, [menu].compact)
+  w.update   # it starts hidden until its first update
 end
 dump_windows(out, 'map')
 puts "wrote #{out}"
