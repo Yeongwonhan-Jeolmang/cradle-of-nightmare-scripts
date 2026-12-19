@@ -3,9 +3,25 @@
 #   ruby dev_test.rb                 -> game + dev tools
 #   ruby dev_test.rb all             -> game + every mod + dev tools
 require_relative '../config'
+#   ruby dev_test.rb core_last       -> the tool files above DevCore.rb
+#   ruby dev_test.rb no_core         -> the tool files without DevCore.rb
 with_mods = ARGV.delete('all')
-ARGV.replace((with_mods ? Cfg::SLOTS.map { |_, f| Cfg.mod(f) }.select { |f| File.exist?(f) } : []) + Cfg.dev_files) if ARGV.empty?
+core_last = ARGV.delete('core_last')
+no_core = ARGV.delete('no_core')
+if ARGV.empty?
+  dev = Cfg.dev_files
+  core = dev.select { |f| File.basename(f) == 'DevCore.rb' }
+  dev = (dev - core) + (no_core ? [] : core) if core_last || no_core
+  ARGV.replace((with_mods ? Cfg::SLOTS.map { |_, f| Cfg.mod(f) }.select { |f| File.exist?(f) } : []) + dev)
+end
 require_relative 'harness'
+if no_core
+  check "without DevCore.rb the tool files load and do nothing", !defined?(DevMenu) && !defined?(DevWarp) && $dev_addons.size == Cfg.dev_files.size - 1
+  $game_map.setup(15); $game_player.moveto(10, 8)
+  check "...and the map still starts", map_scene.is_a?(Scene_Map)
+  finish
+  exit
+end
 [:F5, :F6, :ALT].each { |k| Input.const_set(k, k) unless Input.const_defined?(k) }   # keys the stub lacks
 File.delete(DevMenu::SAVE_FILE) if File.exist?(DevMenu::SAVE_FILE)
 DevMenu.instance_variable_set(:@data, nil)

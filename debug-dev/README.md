@@ -77,7 +77,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/newmods_test.rb` | Message Backlog, Route Finder and Bestiary |
 | `emu/effects_test.rb` | Item Effects and Turn Order |
 | `emu/escape_test.rb` | Always Escape: escapes always work where the game allows them, and boss/story fights and the "No retreat" status still block them |
-| `emu/dev_test.rb` | Developer tools: the warning, the menu, `DevToggles.dat`, and every tool. `ruby dev_test.rb all` runs it with every mod too (`run_all.rb` does both) |
+| `emu/dev_test.rb` | Developer tools: the warning, the menu, `DevToggles.dat`, and every tool. `ruby dev_test.rb all` runs it with every mod too, `core_last` with the tool files above `DevCore.rb`, `no_core` without it (`run_all.rb` does all of them) |
 | `emu/katana_test.rb` | The katana mod: its data, every art against Raven of the Blade (costs, chains, the spell interrupt, Shadowfall needing Airborne), the Mikiri counter, the follow-up strikes, its animations (only the game's own pictures and sounds), the drop and old saves. `ruby katana_test.rb all` runs it with every mod too (`run_all.rb` does both) |
 | `emu/sweep_test.rb` | Performance sweep: Route Finder arrow, Charge Warning labels, Boss Tracker list, Backlog blocking other hotkeys |
 | `emu/anysanity_test.rb` | Any-Sanity Encounters (skipped if `AnySanityEncounters.rb` isn't in the mods folder) |

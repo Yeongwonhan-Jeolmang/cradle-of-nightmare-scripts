@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Ruby console             Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  The console runs any Ruby you type inside the live game: it can change
 #  or break anything, including your save.
 #
@@ -13,6 +13,9 @@
 #       a.hp = 1
 #       $game_switches[376] = true
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevConsole
   HISTORY = 50
@@ -120,3 +123,6 @@ class Scene_DevConsole < Scene_DevBase
 end
 
 DevMenu.add("Errors & code", "Ruby console", "Type and run Ruby inside the live game. Can break anything: careful.") { SceneManager.call(Scene_DevConsole) }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

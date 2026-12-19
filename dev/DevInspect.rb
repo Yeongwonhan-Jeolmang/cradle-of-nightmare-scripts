@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Inspect                  Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #
 #  Event inspector (Num 1)
 #    The event you're facing (or standing on, or the nearest one): its id,
@@ -18,6 +18,9 @@
 #    casting, statuses with turns, buffs and the action it has queued.
 #    Left/Right: next fighter. Num . or Esc: back to the fight.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevInspect
   TRIGGERS = ["Action button", "Player touch", "Event touch", "Autorun", "Parallel"]
@@ -258,3 +261,6 @@ DevMenu.panel(:tile, :bottom_left, 6, lambda { DevInspect.tile_on? }) { DevInspe
 DevMenu.add("Inspect", "Event inspector", "The event you're facing: its pages, which one is active, and each condition with whether it holds now.", :key => 0x61) { DevInspect.inspect_event }
 DevMenu.add("Inspect", "Tile info", "Panel with map, x/y, region, terrain tag, where you can walk and the events on your tile.", :key => 0x62, :get => lambda { DevInspect.tile_on? }) { DevInspect.toggle_tile }
 DevMenu.add("Inspect", "Battler inspector", "In battle: pauses the fight and shows any fighter's exact stats, gauge, states and buffs.", :key => 0x6E, :where => :battle) { s = SceneManager.scene; s.dev_open_battler if s.is_a?(Scene_Battle) && !s.instance_variable_get(:@dev_battler) }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

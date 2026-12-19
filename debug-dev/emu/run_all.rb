@@ -23,6 +23,8 @@ runs << ["all #{mods.size} mods together", ['standalone.rb']]
 mods.each { |m| runs << ["#{File.basename(m, '.rb')} alone", ['standalone.rb', m]] }
 Dir["#{HERE}/*_test.rb"].sort.each { |t| runs << [File.basename(t, '.rb'), [File.basename(t)]] }
 runs << ["dev tools with all mods", %w[dev_test.rb all]]   # the dev tools are not in the pack; check they get along with every mod
+runs << ["dev tools above DevCore", %w[dev_test.rb core_last]]   # tool files installed above DevCore.rb
+runs << ["dev tools without DevCore", %w[dev_test.rb no_core]]
 runs << ["katana with all mods", %w[katana_test.rb all]]   # the katana is not in the pack either
 
 Cfg.prepare_work   # copy the game's Data once, before the workers start reading it

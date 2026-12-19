@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Warp                     Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  Warping skips the events that normally run on the way (cutscenes,
 #  switches being set), and walking through walls can leave you stuck
 #  somewhere the game never expected.
@@ -19,6 +19,9 @@
 #    You pass through walls and events (the game's own test-play
 #    "hold Ctrl" mode, switched on). Off again each time you start the game.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevWarp
   # Maps no event or common event ever sends you to (found from the game's data)
@@ -119,3 +122,6 @@ end
 DevMenu.add("Move & spawn", "Map warp", "Jump to any map by number or name, including unused ones. You land near a door.", :key => 0x64) { DevWarp.picker }
 DevMenu.add("Move & spawn", "Back to where I was", "Return to the exact spot of the last warp.") { DevWarp.back }
 DevMenu.add("Move & spawn", "Walk through walls", "Pass through walls and events. Turns off again when you restart the game.", :key => 0x63, :get => lambda { DevWarp.noclip? }) { DevWarp.toggle_noclip }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

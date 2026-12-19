@@ -45,7 +45,8 @@
 #
 #  INSTALL
 #    Insert the files directly ABOVE "Main", below everything else (below
-#    the Mod Menu too), DevCore.rb first. Order of the others doesn't matter.
+#    the Mod Menu too). Their order doesn't matter: a tool file above this
+#    one waits for it, and without this one the tool files do nothing.
 #
 #==============================================================================
 
@@ -989,3 +990,16 @@ class Spriteset_Map
     devcore_dispose
   end
 end
+
+#==============================================================================
+# ** The tool files: each one waits in $dev_addons until this file has
+#    loaded, so they work above or below it.
+#==============================================================================
+module DevMenu
+  def self.load_addons
+    while (addon = ($dev_addons ||= []).shift)
+      addon.call
+    end
+  end
+end
+DevMenu.load_addons

@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Player                   Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  Stat and level changes are saved with your game and can't be undone
 #  except by setting them back by hand.
 #
@@ -22,6 +22,9 @@
 #  Learn every skill
 #    Every named skill in the game, spells included.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevPlayer
   PARAMS = ["Max HP", "Max MP", "ATK", "DEF", "MAT", "MDF", "AGI", "LUK"]
@@ -160,3 +163,6 @@ DevMenu.add("Player", "Stats and level", "Level, every stat, full heal.") { DevP
 DevMenu.add("Player", "Statuses", "Add or remove any status, hidden ones too.") { DevPlayer.states }
 DevMenu.add("Player", "Meters", "Sanity, Horror, Blight and Stumble.") { DevPlayer.meters }
 DevMenu.add("Player", "Learn every skill", "Every named skill in the game, spells included.") { DevPlayer.learn_all }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

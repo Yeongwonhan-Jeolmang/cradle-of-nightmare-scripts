@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Switches & variables     Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  Flipping story switches can skip events or lock quests for good.
 #
 #  Browser (Num 5)
@@ -22,6 +22,9 @@
 #    Take a snapshot, play a bit, then list everything that changed:
 #    switches, variables, self switches, items, souls, where you are.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevVariables
   LOG_SIZE = 400
@@ -264,3 +267,6 @@ DevMenu.add("Switches & variables", "Change log", "Every switch, variable and se
 DevMenu.add("Switches & variables", "Record changes", "Keep the change log (costs almost nothing).", :get => lambda { DevVariables.logging? }) { DevMenu.set(:log_changes, !DevVariables.logging?) }
 DevMenu.add("Switches & variables", "Take a snapshot", "Remember every switch, variable, self switch, item, souls and position now.", :key => 0x67) { DevVariables.take_snapshot }
 DevMenu.add("Switches & variables", "Compare with the snapshot", "Everything that changed since the snapshot.", :key => 0x68) { DevMenu.text("Since the snapshot", lambda { DevVariables.compare_lines }) }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

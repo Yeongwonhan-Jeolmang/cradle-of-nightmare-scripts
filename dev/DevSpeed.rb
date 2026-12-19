@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Speed                    Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  Timed events (chases, timers) run faster too, so at high speed some
 #  can't be won.
 #
@@ -14,6 +14,9 @@
 #  Pause (Num *)
 #    Freezes everything (map, battle, timers) until you press Num * again.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevSpeed
   SPEEDS = [1, 2, 4, 8]
@@ -78,3 +81,6 @@ end
 DevMenu.add("Speed & display", "Game faster", "×2, ×4, ×8: everything moves faster (only some frames are shown).", :key => 0x6B, :where => :any) { DevSpeed.change(1) }
 DevMenu.add("Speed & display", "Game slower", "Back towards normal speed.", :key => 0x6D, :where => :any) { DevSpeed.change(-1) }
 DevMenu.add("Speed & display", "Pause", "Freezes everything until Num * again.", :key => 0x6A, :where => :any) { DevSpeed.toggle_pause; DevMenu.to_map if DevSpeed.paused && !SceneManager.scene.is_a?(Scene_Map) && !SceneManager.scene.is_a?(Scene_Battle) }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

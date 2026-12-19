@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Overlays                 Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  These only draw; they don't change the game.
 #
 #  Event ids (Num 9, on/off)
@@ -20,6 +20,9 @@
 #    the three events that took the most time in the last second. Events
 #    are only timed while this panel is on.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevOverlays
   def self.on?(k); DevMenu.get(k, false); end
@@ -262,3 +265,6 @@ DevMenu.add("Speed & display", "Event ids", "Each event's number and active page
 DevMenu.add("Speed & display", "Passability grid", "Red edges where you can't walk across; red tiles you can't enter.", :get => lambda { DevOverlays.on?(:pass_grid) }) { DevOverlays.toggle(:pass_grid, "Passability grid") }
 DevMenu.add("Speed & display", "Region grid", "Each tile's region number, coloured by region.", :get => lambda { DevOverlays.on?(:region_grid) }) { DevOverlays.toggle(:region_grid, "Region grid") }
 DevMenu.add("Speed & display", "Performance", "FPS, frame time, event counts and the slowest events.", :get => lambda { DevOverlays.on?(:perf) }) { DevOverlays.toggle(:perf, "Performance") }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

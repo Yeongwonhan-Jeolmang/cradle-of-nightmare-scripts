@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Spawn                    Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  Story fights and common events often set switches as they go; starting
 #  one out of order can skip or repeat story.
 #
@@ -18,6 +18,9 @@
 #    Every item, weapon and armour, key items included, and souls. Enter
 #    asks how many (a negative number takes them away).
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevSpawn
   @dev_battle = false
@@ -145,3 +148,6 @@ DevMenu.add("Move & spawn", "Start a battle", "Any troop by number or enemy name
 DevMenu.add("Move & spawn", "No rewards from those battles", "Souls, drops and EXP from battles started here don't count.", :get => lambda { DevSpawn.no_rewards? }) { DevMenu.set(:no_rewards, !DevSpawn.no_rewards?) }
 DevMenu.add("Move & spawn", "Run a common event", "Any common event by number or name, run on the map.") { DevSpawn.ce_picker }
 DevMenu.add("Move & spawn", "Give anything", "Every item, weapon and armour (key items too) and souls.") { DevSpawn.give_picker }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)

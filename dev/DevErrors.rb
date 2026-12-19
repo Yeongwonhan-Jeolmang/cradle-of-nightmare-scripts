@@ -1,7 +1,7 @@
 #==============================================================================
 # ** Developer Menu - Errors and reloading     Cradle of Nightmare dev tools (VX Ace)
 #==============================================================================
-#  Needs DevCore.rb above it. DEVELOPER TOOL: read DevCore.rb's warning.
+#  Needs DevCore.rb (above or below it; without it this file does nothing). DEVELOPER TOOL: read DevCore.rb's warning.
 #  "Keep running after an error" leaves the game in whatever half-finished
 #  state the error left it in: don't save after it unless you're sure.
 #
@@ -21,6 +21,9 @@
 #    the game's own methods; only the mod's code is replaced. Constants
 #    and saved settings keep their old values until you restart.
 #==============================================================================
+
+# Waits for DevCore.rb, wherever it is installed (it runs this once it has loaded).
+($dev_addons ||= []) << lambda do
 
 module DevErrors
   LOG_FILE   = "DevErrors.txt"
@@ -168,3 +171,6 @@ DevMenu.add("Errors & code", "Keep running after an error", "Go back to the map 
 DevMenu.add("Errors & code", "Error log", "The last errors from DevErrors.txt, newest first.", :key => 0x6F, :where => :map) { DevMenu.text("Error log", lambda { DevErrors.log_lines }) }
 DevMenu.add("Errors & code", "Reload mods", "Run your .rb files again without restarting (folder: #{DevErrors::RELOAD_DIR}). Num . reloads the changed ones.") { DevErrors.picker }
 DevMenu.add("Errors & code", "Reload changed mods", "Every .rb file in #{DevErrors::RELOAD_DIR} changed since the game started or the last reload.", :key => 0x6E, :where => :map) { DevErrors.reload_changed }
+
+end
+DevMenu.load_addons if defined?(DevMenu) && DevMenu.respond_to?(:load_addons)
