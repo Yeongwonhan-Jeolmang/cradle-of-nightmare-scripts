@@ -37,7 +37,7 @@ def dev_press(*vks)
 end
 
 sc = map_scene
-check "33 tools in 6 sections", DevMenu.tools.size == 33 && DevMenu.tools.map(&:section).uniq.size == 6
+check "34 tools in 6 sections", DevMenu.tools.size == 34 && DevMenu.tools.map(&:section).uniq.size == 6
 
 # ---- Warning first, separate menu, separate settings
 dev_press(0x61) { sc.send(:dev_hotkeys_now) rescue DevMenu.hotkeys(:map) }
@@ -48,7 +48,7 @@ w.on_ok
 check "accepting opens the developer menu", DevMenu.accepted && SceneManager.scene.is_a?(Scene_DevMenu)
 m = Scene_DevMenu.new; m.start
 rows = m.instance_variable_get(:@list).shown
-check "the menu lists every tool under its section", rows.count { |r| r[0].start_with?("—") } == 6 && rows.size == 33 + 6
+check "the menu lists every tool under its section", rows.count { |r| r[0].start_with?("—") } == 6 && rows.size == 34 + 6
 check "the title warns on every screen", m.instance_variable_get(:@title).contents.instance_variable_get(:@ops).any? { |o| o[0] == 'text' && o[5].include?("can break your save") }
 check "it's not the Mod Menu: its own scene and settings file", !Scene_DevMenu.ancestors.map(&:to_s).include?("Scene_ModMenu") && DevMenu::SAVE_FILE == "DevToggles.dat"
 DevMenu.set(:tile_info, true)
@@ -154,6 +154,30 @@ BattleManager.gain_gold
 check "no rewards: a dev battle gives no souls", $game_party.gold == gold
 BattleManager.battle_end(0) rescue nil
 check "the dev-battle flag clears when the battle ends", !DevSpawn.dev_battle
+# their own music and background
+SceneManager.goto(Scene_Map)
+h = DevSpawn.homes[320]
+check "Raven of the Blade is found where the game fights it, with its music and background (#{DevSpawn.home_name(320)})", h && h[:map] == 324 && h[:bgm] && h[:bgm].name =~ /TheHungryOne/ && h[:bb] && !h[:bb][0].empty?
+check "a map's background set by its entry event counts (troop 19: #{DevSpawn.homes[19][:bb].inspect})", DevSpawn.homes[19][:bb] == ["Cobblestones3", "绘卷主人3"]
+check "test maps don't count when the game fights a troop elsewhere", DevSpawn.homes.values.count { |x| x[:unused] } < 10 && DevSpawn.homes[8][:map] != 1
+bgm0 = $game_system.instance_variable_get(:@battle_bgm); bb0 = [$game_map.battleback1_name, $game_map.battleback2_name]
+DevSpawn.prepare(320)
+check "...and a battle started here plays them", $game_system.battle_bgm.name == h[:bgm].name && $game_map.battleback1_name == h[:bb][0] && $game_map.battleback2_name == h[:bb][1]
+DevSpawn.dev_battle = true
+BattleManager.battle_end(0) rescue nil
+check "...then your music and background come back", $game_system.instance_variable_get(:@battle_bgm) == bgm0 && [$game_map.battleback1_name, $game_map.battleback2_name] == bb0
+plain = DevSpawn.homes.find { |_, x| !x[:bb] && x[:map] && x[:map] != $game_map.map_id }
+DevSpawn.prepare(plain[0])
+check "a fight on a map without a battle background gets that map's view (troop #{plain[0]}, map #{plain[1][:map]})", $game_map.battleback1_name.nil? && DevSpawn.instance_variable_get(:@render)
+snapped = false
+SceneManager.snapshot_for_background
+check "...drawn for the background snapshot, and cleaned up", !DevSpawn.instance_variable_get(:@render) && SceneManager.background_bitmap
+DevSpawn.dev_battle = true
+BattleManager.battle_end(0) rescue nil
+DevMenu.set(:own_setting, false)
+DevSpawn.prepare(320)
+check "turned off: the current music and background stay", $game_system.instance_variable_get(:@battle_bgm) == bgm0 && $game_map.battleback1_name == bb0[0]
+DevMenu.set(:own_setting, true)
 $game_temp.clear_common_event rescue nil
 DevSpawn.ce_rows
 DevMenu.later { $game_temp.reserve_common_event(5) }

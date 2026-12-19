@@ -223,7 +223,7 @@ The [`dev/`](dev) folder holds a separate developer menu for poking at the game 
 | Num 6 | Watch list | Num / | Error log |
 | Num . | Battler inspector (battle), reload changed mods (map) | | |
 
-The menu also has: back to where you were, change log, start a battle (optionally with no rewards), run a common event, give anything, stats, statuses, meters, learn every skill, passability and region grids, performance panel, error catcher, reload mods and a Ruby console.
+The menu also has: back to where you were, change log, start a battle (with its own music and background, optionally with no rewards), run a common event, give anything, stats, statuses, meters, learn every skill, passability and region grids, performance panel, error catcher, reload mods and a Ruby console.
 
 ---
 
