@@ -27,22 +27,21 @@ Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or co
 
 ## Installing
 
-You need the **RPG Maker VX Ace** editor to add scripts to the game.
-
-### 1. Open the game in the editor
-
-The game ships without a project file, so make one:
-
-1. In the game folder (where `Game.exe` is), create a text file named **`Game.rvproj2`**.
-2. Put this single line in it and save:
-   ```
-   RPGVXAce 1.02
-   ```
-3. Double-click `Game.rvproj2` to open the game in RPG Maker VX Ace.
+There are two ways. The quick one needs no editor and installs every mod at once; the other lets you pick which mods you want.
 
 **Back up `Data/Scripts.rvdata2` first**, so you can undo everything by copying it back.
 
-### 2. Add the scripts
+### Quick: the whole pack
+
+1. Download [`Scripts.rvdata2`](Scripts.rvdata2) from this repository.
+2. Copy it into the game's `Data` folder (next to `Game.exe`), replacing the file there.
+3. Start the game from `Game.exe`.
+
+This gives you all 34 mods with the Mod Menu (press **M**), where you can switch off the ones you don't want. It doesn't include the [developer tools](#developer-tools) or [Kuroha](#kuroha-katana); add those with the editor if you want them.
+
+### Pick your own: the editor
+
+You need the **RPG Maker VX Ace** editor. The game ships with a project file, so double-click **`Game.rvproj2`** in the game folder to open it.
 
 1. Open the **Script Editor** (F11 in the editor).
 2. Scroll to the bottom of the list on the left. For each script you want:
@@ -56,7 +55,7 @@ Order doesn't matter for the other scripts.
 
 ### Uninstalling
 
-Delete a script's slot in the Script Editor, or restore your backed-up `Scripts.rvdata2`.
+Restore your backed-up `Scripts.rvdata2`, or delete a script's slot in the Script Editor.
 Mod settings are saved in `ModToggles.dat` in the game folder; delete it to reset every setting.
 
 ---
@@ -210,7 +209,7 @@ module FreeCosts
 
 The [`dev/`](dev) folder holds a separate developer menu for poking at the game while modding it. It isn't part of the script pack or `Scripts.rvdata2`, and it doesn't touch the Mod Menu or `ModToggles.dat` (its settings go in `DevToggles.dat`).
 
-**Install:** add each file from [`dev/`](dev) as its own slot, `DevCore.rb` first, below the other mods and directly above **Main**. The others can go in any order after `DevCore.rb`. Set `ENABLED = false` in `DevCore.rb` to switch it all off.
+**Install:** add each file from [`dev/`](dev) as its own slot, below the other mods and directly above **Main**, in any order. `DevCore.rb` is required: without it the other files do nothing. Set `ENABLED = false` in `DevCore.rb` to switch it all off.
 
 **Open:** **Num 0** (or **Shift+M** without a numpad). The first time each session, a warning asks you to confirm. Num Lock must be on.
 
@@ -230,9 +229,9 @@ The menu also has: back to where you were, change log, start a battle (optionall
 
 ## Kuroha (katana)
 
-A standalone mod in the [`katana/`](katana) folder: an endgame katana with Sekiro-style arts. It isn't part of the script pack or `Scripts.rvdata2`.
+A standalone mod in the [`modded-weapons/`](modded-weapons) folder: an endgame katana with Sekiro-style arts. It isn't part of the script pack or `Scripts.rvdata2`.
 
-**Install:** copy `katana\Graphics` into the game folder (it only adds the katana's icons; its arts use the game's own animation pictures and sounds), then add `katana\Katana.rb` as its own slot directly above **Main**. It doesn't need the pack or the Mod Menu.
+**Install:** copy `modded-weapons\Graphics` into the game folder (it only adds the katana's icons; its arts use the game's own animation pictures and sounds), then add `modded-weapons\Katana.rb` as its own slot directly above **Main**. It doesn't need the pack or the Mod Menu.
 
 **Getting it:** Raven of the Blade (the invasion boss in the Damp Ruins, Nightglow Mines) always drops it. If you've already beaten that boss, it's in your bag the next time you load.
 
@@ -246,6 +245,11 @@ A standalone mod in the [`katana/`](katana) folder: an endgame katana with Sekir
 | One Mind | A cut, the click of the sheath, then 5 hits on every enemy, through Guard. |
 | Floating Passage | Flowing slashes on every enemy: two, two more, then a heavier last cut. Cheaper and a little weaker than One Mind, and gives some TP back. |
 | Shadowrush | A long lunging thrust into one enemy: Light Bleed (3 turns), 50% more damage to a bleeding enemy, and you vault off it (much harder to hit until your next action). |
+| Shadowfall | Only while airborne after Shadowrush: a spinning drop onto every enemy, twice. 50% more damage to bleeding enemies; lands you. |
+| Sakura Dance | Very expensive. Three wide slashes on every enemy, each stronger than the last, with a high Stagger chance; the last inflicts Lacerated (2 turns). |
+| Whirlwind Slash | Spins through every enemy twice, through Guard. 60% more damage to Guard Broken enemies, and interrupts most spells being charged. |
+| Mortal Draw | Costs 30% of your current HP (never fatal) and MP, plus 40 TP. One devastating cut that always hits and ignores Guard, adding half the HP it took; moderate Stun chance. |
+| Spiral Passage | Very expensive. Floating Passage as shockwaves: 4, 3, then 4 hits on every enemy, through Guard. Each hit a little weaker, far more in total. |
 
 **Uninstall:** just remove the script; saves still load, and the katana is simply gone. One in the bag comes back if you reinstall, an equipped one doesn't, so unequip it first if you might reinstall.
 
