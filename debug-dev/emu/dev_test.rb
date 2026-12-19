@@ -56,6 +56,20 @@ check "settings go to DevToggles.dat, never ModToggles.dat", File.exist?("DevTog
 DevMenu.set(:tile_info, false)
 SceneManager.goto(Scene_Map)
 
+# Num 0 is also the game's Menu key: it must open only the developer menu
+sc = map_scene
+$KEYS_DOWN = [0x60]; Graphics.update; Input.update
+Input.push(:B)
+called = []
+sc.define_singleton_method(:call_menu) { called << :game_menu }
+sc.send(:update_call_menu)
+check "Num 0 doesn't also open the game's menu", called.empty? && !sc.instance_variable_get(:@menu_calling)
+$KEYS_DOWN = []; Graphics.update; Input.update
+Input.push(:B)
+sc.send(:update_call_menu)
+check "...while Esc/X still do", called == [:game_menu]
+SceneManager.goto(Scene_Map)
+
 # ---- Keys
 DevKeys.typing = true
 dev_press(0x10, 0x48) { $typed = DevKeys.typed }

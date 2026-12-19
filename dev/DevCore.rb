@@ -847,6 +847,17 @@ class Scene_Map < Scene_Base
     DevMenu.run_queue if DevMenu.queued? && !$game_map.interpreter.running?
     DevMenu.hotkeys(:map) unless $game_message.busy? || $game_player.transfer?
   end
+
+  # Num 0 is also one of the game's own Menu/Cancel keys (with Esc and X), so
+  # don't let it open the game's menu while it's opening this one.
+  alias devcore_update_call_menu update_call_menu
+  def update_call_menu
+    if DevMenu.enabled? && DevKeys.press?(DevMenu::OPEN_KEY)
+      @menu_calling = false
+      return
+    end
+    devcore_update_call_menu
+  end
 end
 
 class Scene_Battle < Scene_Base
