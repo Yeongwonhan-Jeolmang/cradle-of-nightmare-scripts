@@ -13,7 +13,7 @@ module Cfg
   GAME  = File.expand_path(ENV['CON_GAME'] || File.join(ROOT, 'game'))
   MODS  = File.expand_path(ENV['CON_MODS'] || File.join(ROOT, '..', 'scripts'))
   DEV   = File.expand_path(ENV['CON_DEV'] || File.join(ROOT, '..', 'dev'))   # the developer tools (not part of the pack)
-  KATANA = File.expand_path(ENV['CON_KATANA'] || File.join(ROOT, '..', 'katana', 'Katana.rb'))   # the katana mod (not part of the pack)
+  KATANA = File.expand_path(ENV['CON_KATANA'] || File.join(ROOT, '..', 'modded-weapons', 'Katana.rb'))   # the katana mod (not part of the pack)
   DATA  = File.join(GAME, 'Data')
   ORIG  = File.expand_path(ENV['CON_ORIG'] || File.join(DATA, 'Scripts.rvdata2'))
   GFX   = File.join(GAME, 'Graphics')

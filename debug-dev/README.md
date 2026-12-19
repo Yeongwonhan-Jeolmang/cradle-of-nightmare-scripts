@@ -22,7 +22,7 @@ behave right in these situations, not that every in-game case works.
 2. The tests use the mod `.rb` files in the repo's `scripts` folder. To test
    others, set `CON_MODS` to their folder the same way.
    The developer tools are read from the repo's `dev` folder (`CON_DEV` to use another).
-   The katana mod is read from `katana\Katana.rb` (`CON_KATANA` to use another). Its test checks its sounds and pictures against the game's `Audio\SE` and `Graphics\Animations` folders (`CON_SE` and `CON_ANIMS` if those are elsewhere).
+   The katana mod is read from `modded-weapons\Katana.rb` (`CON_KATANA` to use another). Its test checks its sounds and pictures against the game's `Audio\SE` and `Graphics\Animations` folders (`CON_SE` and `CON_ANIMS` if those are elsewhere).
 
 The first run copies the game's `Data` folder into `work\` and runs everything
 there, so your game folder is never written to (the tests create and delete
@@ -78,7 +78,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/effects_test.rb` | Item Effects and Turn Order |
 | `emu/escape_test.rb` | Always Escape: escapes always work where the game allows them, and boss/story fights and the "No retreat" status still block them |
 | `emu/dev_test.rb` | Developer tools: the warning, the menu, `DevToggles.dat`, and every tool. `ruby dev_test.rb all` runs it with every mod too (`run_all.rb` does both) |
-| `emu/katana_test.rb` | The katana mod: its data, every art against Raven of the Blade, the Mikiri counter, Ichimonji: Double's second strike, its animations (only the game's own pictures and sounds), the drop and old saves. `ruby katana_test.rb all` runs it with every mod too (`run_all.rb` does both) |
+| `emu/katana_test.rb` | The katana mod: its data, every art against Raven of the Blade (costs, chains, the spell interrupt, Shadowfall needing Airborne), the Mikiri counter, the follow-up strikes, its animations (only the game's own pictures and sounds), the drop and old saves. `ruby katana_test.rb all` runs it with every mod too (`run_all.rb` does both) |
 | `emu/sweep_test.rb` | Performance sweep: Route Finder arrow, Charge Warning labels, Boss Tracker list, Backlog blocking other hotkeys |
 | `emu/anysanity_test.rb` | Any-Sanity Encounters (skipped if `AnySanityEncounters.rb` isn't in the mods folder) |
 

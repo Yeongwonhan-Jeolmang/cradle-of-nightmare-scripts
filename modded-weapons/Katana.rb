@@ -23,6 +23,17 @@
 #      Shadowrush ......... a long lunging thrust into one enemy: Light Bleed,
 #                           more damage to a bleeding enemy, and you vault off
 #                           it (much harder to hit until your next action)
+#      Shadowfall ......... only while airborne from Shadowrush: a spinning
+#                           drop onto every enemy, twice
+#      Sakura Dance ....... three wide slashes on every enemy, each stronger
+#                           than the last; Stagger, then Lacerated (2 turns)
+#      Whirlwind Slash .... a spinning two-hit attack on every enemy, through
+#                           guard; more damage to Guard Broken enemies, and it
+#                           interrupts most spells being charged
+#      Mortal Draw ........ pay 30% of your HP and MP and draw the cursed red
+#                           blade: one devastating cut that always hits
+#      Spiral Passage ..... Floating Passage's shockwave form: 4, 3, then 4
+#                           hits on every enemy, through guard
 #    Its normal attack is a quick katana cut that can Stagger and Bleed.
 #
 #  GETTING IT
@@ -58,9 +69,9 @@ module Katana
   # Database slots the mod uses. They sit past the game's own entries; only
   # change them if a game update fills those slots.
   WEAPON_ID  = 600
-  SKILL_BASE = 2100                # 14 skills: 2100-2113
-  STATE_BASE = 1100                # 4 states: 1100-1103
-  ANIM_BASE  = 2100                # 12 animations: 2100-2111
+  SKILL_BASE = 2100                # 24 skills: 2100-2123
+  STATE_BASE = 1100                # 6 states: 1100-1105
+  ANIM_BASE  = 2100                # 21 animations: 2100-2120
   ICON_ROW   = 132                 # icons added to the icon sheet at this row
 
   #============================================================================
@@ -85,22 +96,38 @@ module Katana
   FLOAT_FINAL  = SKILL_BASE + 11   # Floating Passage's last cut (hidden)
   SHADOWRUSH   = SKILL_BASE + 12
   VAULT_SELF   = SKILL_BASE + 13   # Shadowrush's vault (hidden)
-  ARTS = [ICHIMONJI, ICHI_DOUBLE, ASHINA_CROSS, DRAGON_FLASH, MIKIRI, ONE_MIND, FLOATING, SHADOWRUSH]
+  SAKURA       = SKILL_BASE + 14
+  SAKURA_2     = SKILL_BASE + 15   # its second and third slashes (hidden)
+  SAKURA_3     = SKILL_BASE + 16
+  WHIRLWIND    = SKILL_BASE + 17
+  MORTAL_DRAW  = SKILL_BASE + 18
+  SPIRAL       = SKILL_BASE + 19
+  SPIRAL_2     = SKILL_BASE + 20   # its second and third bursts (hidden)
+  SPIRAL_3     = SKILL_BASE + 21
+  SHADOWFALL   = SKILL_BASE + 22
+  LAND_SELF    = SKILL_BASE + 23   # Shadowfall's landing (hidden)
+  ARTS = [ICHIMONJI, ICHI_DOUBLE, ASHINA_CROSS, DRAGON_FLASH, MIKIRI, ONE_MIND, FLOATING, SHADOWRUSH,
+          SHADOWFALL, SAKURA, WHIRLWIND, MORTAL_DRAW, SPIRAL]
 
   # states
   ST_MIKIRI    = STATE_BASE        # Mikiri stance
   ST_STEADY    = STATE_BASE + 1    # steadied by Ichimonji
   LIGHT_BLEED  = STATE_BASE + 2    # Shadowrush's bleed (resisted like Bleed)
   ST_VAULT     = STATE_BASE + 3    # vaulted off the enemy (Shadowrush)
+  LACERATED_2  = STATE_BASE + 4    # Sakura Dance's Lacerated (2 turns; resisted like Lacerated)
+  INTERRUPTED  = STATE_BASE + 5    # Whirlwind Slash: cancels a spell being charged (resisted like Stun)
 
   # the game's states used
-  STUN, BLEED, STAGGER, STAGGER_PLUS, HEMORRHAGE = 8, 28, 37, 42, 27
+  STUN, BLEED, STAGGER, STAGGER_PLUS, HEMORRHAGE, GUARD_BREAK, LACERATED = 8, 28, 37, 42, 27, 88, 202
+  # new states resisted exactly like one of the game's
+  RESISTED_AS = { LIGHT_BLEED => BLEED, LACERATED_2 => LACERATED, INTERRUPTED => STUN }
 
   # animations
   A_SLASH, A_ICHI, A_ICHI_DOUBLE, A_ICHI_FOLLOW, A_CROSS, A_DRAGON,
     A_MIKIRI_STANCE, A_MIKIRI_CUT, A_ONE_MIND, A_FLOATING, A_FLOAT_FINAL,
-    A_SHADOWRUSH = (ANIM_BASE..ANIM_BASE + 11).to_a
-  ANIMS = (ANIM_BASE..ANIM_BASE + 11).to_a
+    A_SHADOWRUSH, A_SAKURA_1, A_SAKURA_2, A_SAKURA_3, A_WHIRLWIND, A_MORTAL,
+    A_SPIRAL_1, A_SPIRAL_2, A_SPIRAL_3, A_SHADOWFALL = (ANIM_BASE..ANIM_BASE + 20).to_a
+  ANIMS = (ANIM_BASE..ANIM_BASE + 20).to_a
 
   # The same resistances every weapon of the game has (other weapons'
   # stance buffs that mustn't carry over).
@@ -335,6 +362,69 @@ module Katana
 
     skill(VAULT_SELF, "Vault", "", :stype => 0, :scope => 11, :hit => 0, :msg => "",
       :effects => [add_state(ST_VAULT, 1.0)])
+
+    bleeding = "(b.state?(#{BLEED}) || b.state?(#{HEMORRHAGE}) || b.state?(#{LIGHT_BLEED}) ? 1.5 : 1.0)"
+    skill(SHADOWFALL, "Shadowfall",
+      "Only while \\C[17]Airborne\\C[0] (after Shadowrush): drop out of the air in a spinning slash onto " \
+      "\\C[17]every enemy\\C[0], twice. \\C[17]50% more damage\\C[0] to bleeding enemies. " \
+      "Can inflict \\C[21]Stagger\\C[0]. Lands you (ends Airborne).",
+      :tp => 25, :anim => A_SHADOWFALL, :scope => 2, :repeats => 2, :icon => ICON,
+      :formula => "#{bleeding} * (15 + a.atk * 4.5 - b.def * 1.5 + b.mhp * 0.002)",
+      :note => "<冷却时间 3>\n<katana needs state: #{ST_VAULT}>\n<使用者効果 #{LAND_SELF}>\n<critical damage: +15%>",
+      :effects => [add_state(STAGGER, 3.0), flat_damage(60)])
+
+    skill(LAND_SELF, "Land", "", :stype => 0, :scope => 11, :hit => 0, :msg => "",
+      :effects => [remove_state(ST_VAULT)])
+
+    # Sakura Dance: three slashes that build momentum (each a separate strike)
+    sakura = lambda do |id, mult, last, anim|
+      skill(id, "Sakura Dance", id == SAKURA ?
+        "Tomoe's dance: three wide, leaping slashes across \\C[17]every enemy\\C[0], each stronger than the last. " \
+        "Every slash has a high chance to inflict \\C[21]Stagger\\C[0]; the last inflicts \\C[21]Lacerated\\C[0] (2 turns). " \
+        "Very expensive." : "",
+        :stype => (id == SAKURA ? 1 : 0), :tp => (id == SAKURA ? 70 : 0), :scope => 2, :anim => anim, :icon => ICON,
+        :msg => (id == SAKURA ? nil : ""),
+        :formula => "#{mult} * (18 + a.atk * 3.4 - b.def * 1.5 + b.mhp * 0.0015)",
+        :note => (id == SAKURA ? "<冷却时间 6>\n<消耗mp: 20%>\n" : "") +
+                 { SAKURA => "<katana follow-up: #{SAKURA_2}>", SAKURA_2 => "<katana follow-up: #{SAKURA_3}>" }[id].to_s,
+        :effects => tries(STAGGER, 10.0, 3) + (last ? tries(LACERATED_2, 10.0, 2) : []) + [flat_damage(60)])
+    end
+    sakura.call(SAKURA, 1.0, false, A_SAKURA_1)
+    sakura.call(SAKURA_2, 1.2, false, A_SAKURA_2)
+    sakura.call(SAKURA_3, 1.5, true, A_SAKURA_3)
+
+    skill(WHIRLWIND, "Whirlwind Slash",
+      "Spin and cut twice through \\C[17]every enemy\\C[0], ignoring Guard. \\C[17]60% more damage\\C[0] to enemies " \
+      "with \\C[21]Guard Break\\C[0]. \\C[17]Interrupts\\C[0] most spells being charged (as often as the enemy can be Stunned).",
+      :tp => 15, :anim => A_WHIRLWIND, :scope => 2, :repeats => 2,
+      :formula => "(b.state?(#{GUARD_BREAK}) ? 1.6 : 1.0) * (10 + a.atk * 2.6 - b.def * 1.5 + b.mhp * 0.001)",
+      :note => "<冷却时间 1>\n<防御状态无视率:100>",
+      :effects => [add_state(INTERRUPTED, 1.0), add_state(STAGGER, 1.0), flat_damage(30)])
+
+    skill(MORTAL_DRAW, "Mortal Draw",
+      "Draw the cursed blade that takes the life of whoever draws it. Costs \\C[10]30% of your current HP and MP\\C[0] " \
+      "(never fatal) as well as TP. One devastating cut on one enemy that \\C[17]always hits\\C[0] and ignores Guard; " \
+      "the blade adds half the HP it took to the damage. Moderate chance to inflict \\C[21]Stun\\C[0].",
+      :tp => 40, :anim => A_MORTAL, :icon => ICON_SHEATH,
+      :formula => "80 + a.atk * 20 - b.def * 2 + b.mhp * 0.008 + (a.respond_to?(:katana_sacrifice) ? a.katana_sacrifice.to_i * 0.5 : 0)",
+      :note => "<冷却时间 5>\n<katana life cost: 30%>\n<katana mind cost: 30%>\n<絶対命中>\n<防御状态无视率:100>\n<critical damage: +25%>",
+      :effects => [add_state(STUN, 0.8), add_state(STAGGER, 3.0), flat_damage(250)])
+
+    # Spiral Passage: three bursts of shockwaves (4, 3, 4 hits)
+    spiral = lambda do |id, hits, nxt, anim|
+      skill(id, "Spiral Passage", id == SPIRAL ?
+        "Floating Passage unleashed as shockwaves: \\C[17]4, 3, then 4 hits\\C[0] on \\C[17]every enemy\\C[0], ignoring Guard. " \
+        "Each hit is a little weaker than Floating Passage's, but together they deal far more. " \
+        "Can inflict \\C[21]Stagger\\C[0]. Very expensive." : "",
+        :stype => (id == SPIRAL ? 1 : 0), :tp => (id == SPIRAL ? 80 : 0), :scope => 2, :repeats => hits, :anim => anim, :icon => ICON,
+        :msg => (id == SPIRAL ? nil : ""),
+        :formula => "10 + a.atk * 2.35 - b.def * 1.5 + b.mhp * 0.001",
+        :note => (id == SPIRAL ? "<冷却时间 7>\n<消耗mp: 20%>\n" : "") + "<防御状态无视率:100>" + (nxt ? "\n<katana follow-up: #{nxt}>" : ""),
+        :effects => [add_state(STAGGER, 1.5), flat_damage(20)])
+    end
+    spiral.call(SPIRAL, 4, SPIRAL_2, A_SPIRAL_1)
+    spiral.call(SPIRAL_2, 3, SPIRAL_3, A_SPIRAL_2)
+    spiral.call(SPIRAL_3, 4, nil, A_SPIRAL_3)
   end
 
   #--------------------------------------------------------------------------
@@ -357,6 +447,13 @@ module Katana
     $data_states[LIGHT_BLEED].priority = 97 if $data_states[LIGHT_BLEED]
     state(ST_VAULT, "Airborne", :icon => ICON, :turns => 2,
       :features => [feature(22, 1, 0.35)])        # evasion +35%
+    # The game's Lacerated, for 2 turns instead of 7.
+    lac = $data_states[LACERATED]
+    state(LACERATED_2, lac ? lac.name : "Lacerated", :icon => (lac ? lac.icon_index : ICON), :turns => 2,
+      :msg => (lac ? lac.message1 : ""), :features => (lac ? lac.features.map { |f| feature(f.code, f.data_id, f.value) } : []))
+    # Interrupted: adding it cancels a spell being charged (the battle system's own <詠唱キャンセル>).
+    state(INTERRUPTED, "Interrupted", :icon => ($data_states[STUN] ? $data_states[STUN].icon_index : ICON), :turns => 1,
+      :note => "<詠唱キャンセル>\n<詠唱中止文=katana>")   # message below (the tag can't hold spaces)
   end
 
   #--------------------------------------------------------------------------
@@ -579,6 +676,117 @@ module Katana
       se(7, "血しぶき・飛び散る01", 60, 110)
       flash(6, 1, [255, 60, 60, 120], 5)
     end
+
+    # Shadowfall: the leap's front flip, the blade tracing a white wheel as it
+    # falls ("file (8)" arcs, turned a quarter each frame, with a fading
+    # trail), then one heavy downward cut and a shockwave ring spreading over
+    # the ground where it lands (tktk_Sword_8).
+    anim(A_SHADOWFALL, "Katana: Shadowfall", 22, 3, "file (8)", 0, "tktk_Sword_8", 0) do
+      9.times do |i|
+        y = -250 + i * 25
+        zoom = 150 + i * 10
+        cell(i, 2, 0, y, zoom, -i * 90)                          # the blade
+        cell(i, 3, 0, y - 25, zoom, -(i - 1) * 90, 0, 150) if i > 0   # its trail
+        cell(i, 7, 0, y, zoom * 0.8, -i * 90 + 180, 0, 110)      # the far side of the wheel
+      end
+      run(9, [1, 2, 3, 4], 0, -10, 300, 100)                     # the cut down onto them
+      run(9, [6, 7, 8, 9], 20, 0, 240, 120, 1, 170)
+      run(10, [102, 103, 104], 0, 40, 230)                       # the burst where it lands...
+      run(12, (105..109).to_a, 0, 50, 420)                       # ...and the ring over the ground
+      se(0, "風切り音（重）", 65, 120)
+      se(3, "風切り音（重）", 65, 130)
+      se(6, "風切り音（重）", 70, 140)
+      se(9, "Sword4", 75, 90)
+      se(9, "斩 (9)", 90, 90)
+      se(10, "Earth4", 70, 120)
+      se(11, "Slash1", 55, 110)
+      flash(9, 1, [255, 255, 255, 140], 5)
+      flash(10, 2, [200, 220, 255, 70], 8)
+    end
+
+    # Sakura Dance: three leaping crescent slashes (tktk_Sword_40, cherry pink),
+    # each wider than the last, with petals scattering (tktk_Sword_6).
+    sakura = [[A_SAKURA_1, 1, 240, 0, -120], [A_SAKURA_2, 2, 290, 1, 120], [A_SAKURA_3, 3, 360, 0, 0]]
+    sakura.each do |id, n, zoom, mirror, x|
+      anim(id, "Katana: Sakura Dance (#{n})", n == 3 ? 18 : 13, 3, "tktk_Sword_40", 30, "tktk_Sword_6", 30) do
+        run(0, (0..8).to_a, x, -20, zoom, n == 3 ? 90 : 0, mirror)
+        run(1, (0..8).to_a, x + (mirror == 1 ? -30 : 30), 10, zoom * 0.7, n == 3 ? 90 : 0, mirror, 160) if n >= 2
+        [[-90, -40], [60, -70], [130, 30], [-30, 60]].first(n + 1).each_with_index do |(px, py), i|
+          run(3 + i, (100..111).to_a, px, py, 70 + n * 15)
+        end
+        se(0, "風切り音（重）", 65, 120 + n * 5)
+        se(1, "Sword4", 70, 110 + n * 5)
+        se(2, n == 3 ? "斩 (9)" : "Slash1", n == 3 ? 85 : 60, n == 3 ? 100 : 125)
+        se(3, "Saint9", 35, 150) if n == 3
+        flash(2, 1, [255, 170, 210, 110], 5)
+        flash(2, 2, [255, 150, 200, 50], n == 3 ? 10 : 4)
+      end
+    end
+
+    # Whirlwind Slash: a full spin, twice: a white ring (tktk_Sword_14) whirling
+    # around with two curved cuts through it (Sword11).
+    anim(A_WHIRLWIND, "Katana: Whirlwind Slash", 18, 3, "tktk_Sword_14", 0, "Sword11", 0) do
+      (0..8).each { |i| cell(i, i, 0, 0, 330, i * 40) }
+      (0..8).each { |i| cell(8 + i, i, 0, 0, 360, -i * 40, 1) }
+      run(2, [115, 116, 117, 118, 119], 0, 0, 260)
+      run(10, [115, 116, 117, 118, 119], 0, 0, 280, 180, 1)
+      se(0, "Wind7", 70, 130)
+      se(2, "Sword4", 70, 115)
+      se(8, "Wind7", 60, 140)
+      se(10, "Slash1", 60, 125)
+      flash(3, 1, [255, 255, 255, 100], 4)
+      flash(11, 1, [255, 255, 255, 100], 4)
+    end
+
+    # Mortal Draw: the screen darkens red as the cursed blade comes out of its
+    # sheath, then one enormous crimson crescent (tktk_Sword_1) and a red
+    # burst (tktk_Sword_29) on the enemy.
+    anim(A_MORTAL, "Katana: Mortal Draw", 26, 1, "tktk_Sword_1", 0, "tktk_Sword_29", 0) do
+      se(0, "Darkness3", 70, 70)
+      se(2, "金属 (2)", 70, 70)
+      flash(0, 2, [120, 0, 0, 140], 16)
+      run(8, (0..7).to_a, 0, -20, 330, 200)
+      run(9, (0..7).to_a, 0, -20, 250, 200, 0, 140)
+      run(11, (100..114).to_a, 0, 0, 230)
+      se(8, "風切り音（重）", 80, 70)
+      se(9, "斩 (9)", 100, 80)
+      se(10, "刀斩 血", 90, 90)
+      se(12, "血しぶき・飛び散る01", 70, 90)
+      flash(9, 1, [255, 40, 40, 200], 8)
+      flash(9, 2, [255, 0, 0, 90], 8)
+    end
+
+    # Spiral Passage: shockwaves. Four streaks bursting into rings
+    # (tktk_Sword_16), three crossing cuts (Sword10), then four spiralling
+    # bursts (tktk_Sword_28) across the field.
+    anim(A_SPIRAL_1, "Katana: Spiral Passage (1)", 18, 3, "tktk_Sword_16", 0) do
+      [[-150, -30], [140, -50], [-60, 40], [90, 50]].each_with_index do |(x, y), i|
+        run(i * 2, (0..14).to_a.first(18 - i * 2), x, y, 170)
+        se(i * 2, "Sword4", 55, 120 + i * 5)
+      end
+      se(7, "Wind7", 55, 120)
+      [7, 9, 11, 13].each { |f| flash(f, 1, [200, 230, 255, 80], 3) }
+    end
+    anim(A_SPIRAL_2, "Katana: Spiral Passage (2)", 16, 3, "Sword10", 0) do
+      [[-110, 0, 0, 0], [110, -20, 60, 1], [0, 10, -45, 0]].each_with_index do |(x, y, ang, m), i|
+        run(i * 2, [0, 1, 2, 3, 4], x, y, 300, ang, m)
+        run(i * 2 + 4, (5..12).to_a, x, y, 180)
+        se(i * 2, "Slash1", 60, 115 + i * 10)
+        flash(i * 2 + 2, 1, [200, 230, 255, 90], 3)
+      end
+      se(4, "斩 (9)", 70, 120)
+    end
+    anim(A_SPIRAL_3, "Katana: Spiral Passage (3)", 22, 3, "tktk_Sword_28", 0, "tktk_Sword_16", 0) do
+      [[0, 0], [-160, -40], [160, -40], [0, 50]].each_with_index do |(x, y), i|
+        run(i * 2, (0..17).to_a.first(22 - i * 2), x, y, i == 0 ? 320 : 220, i * 30)
+        se(i * 2, i == 0 ? "風切り音（重）" : "Sword4", 70, 110 + i * 5)
+      end
+      run(0, (107..114).to_a, 0, 0, 400)
+      se(1, "斩 (9)", 85, 110)
+      se(8, "Earth4", 55, 140)
+      flash(1, 2, [180, 230, 255, 70], 8)
+      [1, 3, 5, 7].each { |f| flash(f, 1, [255, 255, 255, 100], 3) }
+    end
   end
 
   #--------------------------------------------------------------------------
@@ -604,6 +812,18 @@ module Katana
     item.note[/<katana follow-up:\s*(\d+)>/, 1].to_i
   end
 
+  def self.needs_state(item)
+    item.is_a?(RPG::Skill) && item.note.include?("<katana needs state:") ? item.note[/<katana needs state:\s*(\d+)>/, 1].to_i : nil
+  end
+
+  def self.life_cost(item)
+    item.is_a?(RPG::Skill) && item.note.include?("<katana life cost:") ? item.note[/<katana life cost:\s*(\d+)%>/, 1].to_i : 0
+  end
+
+  def self.mind_cost(item)
+    item.is_a?(RPG::Skill) && item.note.include?("<katana mind cost:") ? item.note[/<katana mind cost:\s*(\d+)%>/, 1].to_i : 0
+  end
+
   def self.beaten?
     BEATEN.any? { |k| $game_self_switches[k] }
   end
@@ -619,7 +839,9 @@ module Katana
       "Mikiri Counter: Bleed (3 turns) and Stagger+"
     StateHelp::States[ST_STEADY] = "<Steady>\nImmune to Stagger and Stun until your next action"
     StateHelp::States[LIGHT_BLEED] = "<Light Bleed>\nLose a little HP / Bloodstain*110% / Beast*110%"
-    StateHelp::States[ST_VAULT] = "<Airborne>\nEvasion +35% until your next action"
+    StateHelp::States[ST_VAULT] = "<Airborne>\nEvasion +35% until your next action / Allows Shadowfall"
+    StateHelp::States[LACERATED_2] = (StateHelp::States[LACERATED] || "<Lacerated>\nPhysical attacks*115% / Bleed, Hemorrhage*200%") + " (2 turns)"
+    StateHelp::States[INTERRUPTED] = "<Interrupted>\nA spell being charged is cancelled"
   end
 end
 
@@ -684,15 +906,20 @@ class Scene_Battle < Scene_Base
     @katana_hit = nil
   end
 
-  # The second strike: the same enemy again, if it's still standing.
-  def katana_follow_up(skill)
-    return unless skill && @subject && @subject.alive?
+  # Follow-up strikes: the same enemies again, if they're still standing,
+  # and on to the next stage if that one has a follow-up too (Sakura Dance,
+  # Spiral Passage).
+  def katana_follow_up(skill, depth = 0)
+    return unless skill && @subject && @subject.alive? && depth < 5
     targets = @katana_hit.uniq.select { |t| t.alive? && t.exist? }
     return if targets.empty?
     @katana_following = true
     show_animation(targets, skill.animation_id)
     targets.each { |t| skill.repeats.times { invoke_item(t, skill) } }
     refresh_status
+    @katana_following = false
+    nxt = Katana.follow_up(skill)
+    katana_follow_up($data_skills[nxt], depth + 1) if nxt
   ensure
     @katana_following = false
   end
@@ -740,18 +967,71 @@ end
 Katana.add_state_help
 
 #==============================================================================
-# Light Bleed is resisted exactly like the game's Bleed (bosses shrug both off
-# the same way).
+# The mod's own states are resisted exactly like one of the game's (Light
+# Bleed like Bleed, the short Lacerated like Lacerated, Interrupted like
+# Stun), so bosses shrug them off the same way.
 #==============================================================================
 class Game_BattlerBase
   alias katana_state_rate state_rate
   def state_rate(state_id)
-    katana_state_rate(state_id == Katana::LIGHT_BLEED ? Katana::BLEED : state_id)
+    katana_state_rate(Katana::RESISTED_AS[state_id] || state_id)
   end
 
   alias katana_state_resist? state_resist?
   def state_resist?(state_id)
-    return katana_state_resist?(Katana::BLEED) || katana_state_resist?(state_id) if state_id == Katana::LIGHT_BLEED
+    like = Katana::RESISTED_AS[state_id]
+    return katana_state_resist?(like) || katana_state_resist?(state_id) if like
     katana_state_resist?(state_id)
+  end
+
+end
+
+class Game_Actor < Game_Battler
+  # Shadowfall: only while Airborne.
+  alias katana_skill_conditions_met? skill_conditions_met?
+  def skill_conditions_met?(skill)
+    return false unless katana_skill_conditions_met?(skill)
+    need = Katana.needs_state(skill)
+    !need || state?(need)
+  end
+end
+
+#==============================================================================
+# Mortal Draw: pays a share of the current HP and MP (never fatal) and
+# remembers the HP paid, which the cut adds to its damage.
+#==============================================================================
+class Game_Battler < Game_BattlerBase
+  attr_reader :katana_sacrifice
+
+  alias katana_pay_skill_cost pay_skill_cost
+  def pay_skill_cost(skill)
+    katana_pay_skill_cost(skill)
+    life, mind = Katana.life_cost(skill), Katana.mind_cost(skill)
+    @katana_sacrifice = 0
+    if life > 0
+      paid = [(hp * life / 100.0).floor, hp - 1].min
+      @katana_sacrifice = [paid, 0].max
+      # the pack's God Mode lets skill HP costs through when it's set to
+      @godmode_paying_cost = GodMode::ALLOW_HP_COSTS if defined?(GodMode::ALLOW_HP_COSTS)
+      begin
+        self.hp -= @katana_sacrifice
+      ensure
+        @godmode_paying_cost = false
+      end
+    end
+    self.mp -= (mp * mind / 100.0).floor if mind > 0
+  end
+end
+
+#==============================================================================
+# Whirlwind Slash's interrupt message (the battle system's tag can't hold
+# spaces, so the text comes from here).
+#==============================================================================
+class RPG::State
+  if method_defined?(:chant_cancel_message)
+    alias katana_chant_cancel_message chant_cancel_message
+    def chant_cancel_message
+      @id == Katana::INTERRUPTED ? "'s spell is interrupted!" : katana_chant_cancel_message
+    end
   end
 end
