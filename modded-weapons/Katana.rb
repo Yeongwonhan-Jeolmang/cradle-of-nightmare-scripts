@@ -175,11 +175,39 @@ module Katana
     list[id] = obj
   end
 
+  # The game's help windows don't wrap text, so break the descriptions into
+  # lines that fit (measured with the game's font, colour codes left out).
+  HELP_WIDTH = 600   # a full-width help window holds 616 pixels of text; a little to spare
+  def self.wrap(text, width = HELP_WIDTH)
+    return text if text.to_s.empty?
+    bmp = Bitmap.new(1, 1) rescue nil
+    measure = lambda do |t|
+      plain = t.gsub(/\\[A-Za-z]+\[\d+\]/, "")
+      bmp ? bmp.text_size(plain).width : plain.size * 9
+    end
+    lines = []
+    text.split(/\r?\n/).each do |para|
+      line = ""
+      para.split(" ").each do |word|
+        try = line.empty? ? word : "#{line} #{word}"
+        if !line.empty? && measure.call(try) > width
+          lines << line
+          line = word
+        else
+          line = try
+        end
+      end
+      lines << line
+    end
+    bmp.dispose if bmp
+    lines.join("\r\n")
+  end
+
   def self.skill(id, name, desc, opts)
     s = RPG::Skill.new
     s.name = name
     s.icon_index = opts[:icon] || ICON
-    s.description = desc
+    s.description = wrap(desc)
     s.features = []
     s.note = "<katana mod>\n<无需装备>\n" + (opts[:note] || "")
     s.stype_id = opts.key?(:stype) ? opts[:stype] : 1
@@ -244,6 +272,7 @@ module Katana
       "perfectly balanced, and sharp enough to part falling feathers. " \
       "Its arts ask that you stop hesitating. Normal attack can inflict " \
       "\\C[21]Stagger\\C[0] and \\C[10]Bleed\\C[0]. High critical chance."
+    w.description = wrap(w.description)
     w.note = "<katana mod>\n<普通攻击技能: #{ATTACK}>"
     w.price = 0
     w.etype_id = 0
@@ -273,8 +302,7 @@ module Katana
       :effects => [add_state(0, 1.0), add_state(STAGGER, 1.75), flat_damage(100), add_state(HEMORRHAGE, 0.0)])
 
     skill(ICHIMONJI, "Ichimonji",
-      "A single heavy overhead strike on one enemy, with a strong step forward. " \
-      "High chance to inflict \\C[21]Stagger\\C[0], small chance to \\C[21]Stun\\C[0]. " \
+      "A heavy overhead strike on one enemy. High chance to inflict \\C[21]Stagger\\C[0], small chance to \\C[21]Stun\\C[0]. " \
       "Steadies you: removes your own Stagger and Stun, and you resist both until your next action.",
       :tp => 20, :anim => A_ICHI, :tp_gain => 2,
       :formula => "30 + a.atk * 8 - b.def * 2 + b.mhp * 0.004",
@@ -338,9 +366,8 @@ module Katana
       :effects => [remove_state(STAGGER), remove_state(STUN), add_state(ST_STEADY, 1.0)])
 
     skill(FLOATING, "Floating Passage",
-      "Flowing, dance-like slashes across \\C[17]every enemy\\C[0]: two, two more, then a heavier last cut. " \
-      "Cheaper and a little weaker than One Mind, and restores some TP. " \
-      "Each slash can inflict \\C[21]Stagger\\C[0], the last cut more likely.",
+      "Flowing slashes across \\C[17]every enemy\\C[0]: two, two more, then a heavier last cut. " \
+      "Cheaper and a little weaker than One Mind; restores some TP. Can inflict \\C[21]Stagger\\C[0].",
       :tp => 30, :anim => A_FLOATING, :scope => 2, :repeats => 4, :tp_gain => 12,
       :formula => "10 + a.atk * 2.4 - b.def * 1.5 + b.mhp * 0.001",
       :note => "<冷却时间 3>\n<katana follow-up: #{FLOAT_FINAL}>",
@@ -352,9 +379,8 @@ module Katana
       :effects => [add_state(STAGGER, 6.0), flat_damage(60)])
 
     skill(SHADOWRUSH, "Shadowrush",
-      "A long, lunging thrust into one enemy, then vault off it. Inflicts \\C[10]Light Bleed\\C[0] (3 turns) and deals " \
-      "\\C[17]50% more damage\\C[0] to an enemy that is already bleeding (Bleed, Light Bleed or Hemorrhage). " \
-      "The vault leaves you \\C[17]Airborne\\C[0]: much harder to hit until your next action.",
+      "A lunging thrust into one enemy, then vault off it. Inflicts \\C[10]Light Bleed\\C[0] (3 turns); " \
+      "\\C[17]50% more damage\\C[0] to a bleeding enemy. Leaves you \\C[17]Airborne\\C[0]: much harder to hit until your next action.",
       :tp => 25, :anim => A_SHADOWRUSH, :icon => ICON,
       :formula => "(b.state?(#{BLEED}) || b.state?(#{HEMORRHAGE}) || b.state?(#{LIGHT_BLEED}) ? 1.5 : 1.0) * (25 + a.atk * 7 - b.def * 2 + b.mhp * 0.004)",
       :note => "<冷却时间 3>\n<critical damage: +20%>\n<使用者効果 #{VAULT_SELF}>",
@@ -402,9 +428,9 @@ module Katana
       :effects => [add_state(INTERRUPTED, 1.0), add_state(STAGGER, 1.0), flat_damage(30)])
 
     skill(MORTAL_DRAW, "Mortal Draw",
-      "Draw the cursed blade that takes the life of whoever draws it. Costs \\C[10]30% of your current HP and MP\\C[0] " \
-      "(never fatal) as well as TP. One devastating cut on one enemy that \\C[17]always hits\\C[0] and ignores Guard; " \
-      "the blade adds half the HP it took to the damage. Moderate chance to inflict \\C[21]Stun\\C[0].",
+      "Draw the cursed blade. Costs \\C[10]30% of current HP and MP\\C[0] (never fatal) and TP. " \
+      "One devastating cut that \\C[17]always hits\\C[0] and ignores Guard, adding half the HP it took. " \
+      "Moderate chance to \\C[21]Stun\\C[0].",
       :tp => 40, :anim => A_MORTAL, :icon => ICON_SHEATH,
       :formula => "80 + a.atk * 20 - b.def * 2 + b.mhp * 0.008 + (a.respond_to?(:katana_sacrifice) ? a.katana_sacrifice.to_i * 0.5 : 0)",
       :note => "<冷却时间 5>\n<katana life cost: 30%>\n<katana mind cost: 30%>\n<絶対命中>\n<防御状态无视率:100>\n<critical damage: +25%>",
@@ -413,8 +439,8 @@ module Katana
     # Spiral Passage: three bursts of shockwaves (4, 3, 4 hits)
     spiral = lambda do |id, hits, nxt, anim|
       skill(id, "Spiral Passage", id == SPIRAL ?
-        "Floating Passage unleashed as shockwaves: \\C[17]4, 3, then 4 hits\\C[0] on \\C[17]every enemy\\C[0], ignoring Guard. " \
-        "Each hit is a little weaker than Floating Passage's, but together they deal far more. " \
+        "Floating Passage as shockwaves: \\C[17]4, 3, then 4 hits\\C[0] on \\C[17]every enemy\\C[0], ignoring Guard. " \
+        "Each hit a little weaker, far more in total. " \
         "Can inflict \\C[21]Stagger\\C[0]. Very expensive." : "",
         :stype => (id == SPIRAL ? 1 : 0), :tp => (id == SPIRAL ? 80 : 0), :scope => 2, :repeats => hits, :anim => anim, :icon => ICON,
         :msg => (id == SPIRAL ? nil : ""),

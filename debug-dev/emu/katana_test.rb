@@ -19,6 +19,9 @@ K = Katana
 w = $data_weapons[K::WEAPON_ID]
 check "the katana is weapon #{K::WEAPON_ID}", w && w.name == "Kuroha" && w.wtype_id == 1 && w.etype_id == 0
 check "it carries all #{K::ARTS.size} arts", K::ARTS.all? { |id| w.features.any? { |f| f.code == 43 && f.data_id == id } }
+bm = Bitmap.new(1, 1)
+fits = lambda { |d, n| ls = d.split("\r\n"); ls.size <= n && ls.all? { |l| bm.text_size(l.gsub(/\\[A-Za-z]+\[\d+\]/, "")).width <= 616 } }
+check "descriptions are broken into lines that fit the help window", fits.(w.description, 4) && K::ARTS.all? { |i| fits.($data_skills[i].description, 3) }
 check "every art has a name, a cost and an animation", K::ARTS.all? { |id| s = $data_skills[id]; !s.name.empty? && (s.tp_cost > 0) && s.animation_id >= K::ANIM_BASE }
 check "the gaps before its slots are blank entries, not nil", ($data_weapons.size - 1 == K::WEAPON_ID) && $data_weapons[K::WEAPON_ID - 1].is_a?(RPG::Weapon) && $data_weapons[K::WEAPON_ID - 1].name == ""
 check "the game's own entries are untouched", $data_weapons[263].name == "Steel Hengdao Ⅴ" && $data_skills[974].name == "Smooth Vertical" && $data_states[37].name.include?("架势溃散")
