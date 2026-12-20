@@ -33,6 +33,11 @@ runs << ["dev tools without DevCore", %w[dev_test.rb no_core]]
 runs << ["katana with all mods", %w[katana_test.rb all]]   # the katana is not in the pack either
 
 Cfg.prepare_work   # copy the game's Data once, before the workers start reading it
+require 'fileutils'
+# Each worker's folder, made now: once the game's scripts are loaded (see
+# PRELOAD), one of them replaces Dir.mkdir with a version that can't make them.
+JOB_DIRS = [JOBS, runs.size].min.times.map { |w| File.join(Cfg::ROOT, 'work', "job#{w + 1}") }
+JOB_DIRS.each { |d| FileUtils.mkdir_p(d) } if JOBS > 1
 
 # The slowest tests start first, so the last few aren't left running alone.
 SLOW = ['katana with all mods', 'katana_test'] + %w[dev_test effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
@@ -84,7 +89,7 @@ queue = Queue.new
 order.each { |i| queue << i }
 workers = [JOBS, runs.size].min.times.map do |w|
   Thread.new do
-    env = JOBS > 1 ? { 'CON_WORK' => File.join(Cfg::ROOT, 'work', "job#{w + 1}") } : {}
+    env = JOBS > 1 ? { 'CON_WORK' => JOB_DIRS[w] } : {}
     loop do
       i = (queue.pop(true) rescue nil)
       break unless i
