@@ -37,7 +37,7 @@ def dev_press(*vks)
 end
 
 sc = map_scene
-check "34 tools in 6 sections", DevMenu.tools.size == 34 && DevMenu.tools.map(&:section).uniq.size == 6
+check "35 tools in 6 sections", DevMenu.tools.size == 35 && DevMenu.tools.map(&:section).uniq.size == 6
 
 # ---- Warning first, separate menu, separate settings
 dev_press(0x61) { sc.send(:dev_hotkeys_now) rescue DevMenu.hotkeys(:map) }
@@ -48,7 +48,7 @@ w.on_ok
 check "accepting opens the developer menu", DevMenu.accepted && SceneManager.scene.is_a?(Scene_DevMenu)
 m = Scene_DevMenu.new; m.start
 rows = m.instance_variable_get(:@list).shown
-check "the menu lists every tool under its section", rows.count { |r| r[0].start_with?("—") } == 6 && rows.size == 34 + 6
+check "the menu lists every tool under its section", rows.count { |r| r[0].start_with?("—") } == 6 && rows.size == 35 + 6
 check "the title warns on every screen", m.instance_variable_get(:@title).contents.instance_variable_get(:@ops).any? { |o| o[0] == 'text' && o[5].include?("can break your save") }
 check "it's not the Mod Menu: its own scene and settings file", !Scene_DevMenu.ancestors.map(&:to_s).include?("Scene_ModMenu") && DevMenu::SAVE_FILE == "DevToggles.dat"
 DevMenu.set(:tile_info, true)
@@ -174,6 +174,28 @@ SceneManager.snapshot_for_background
 check "...drawn for the background snapshot, and cleaned up", !DevSpawn.instance_variable_get(:@render) && SceneManager.background_bitmap
 DevSpawn.dev_battle = true
 BattleManager.battle_end(0) rescue nil
+# keep the story as it was
+key = $data_items.find { |it| it && it.key_item? }
+use = $data_items.find { |it| it && !it.key_item? && it.consumable }
+$game_party.gain_item(use, 3)
+sw0, var0, ss0, act0, key0, use0 = $game_switches[50], $game_variables[50], $game_self_switches[[324, 14, "B"]], $game_party.instance_variable_get(:@actors).dup, $game_party.item_number(key), $game_party.item_number(use)
+DevSpawn.save_story
+$game_switches[50] = !sw0; $game_variables[50] = 12345; $game_self_switches[[324, 14, "B"]] = !ss0
+$game_party.add_actor(($data_actors.compact.map(&:id) - act0).first)
+$game_party.gain_item(key, 1); $game_party.lose_item(use, 2)
+$game_temp.reserve_common_event(25)
+DevSpawn.dev_battle = true
+BattleManager.battle_end(0) rescue nil
+check "beating a boss here leaves the story as it was: switches, variables, self switches, party, key items", $game_switches[50] == sw0 && $game_variables[50] == var0 && $game_self_switches[[324, 14, "B"]] == ss0 && $game_party.instance_variable_get(:@actors) == act0 && $game_party.item_number(key) == key0
+check "...nothing it queued runs afterwards, and items used up stay used", !$game_temp.common_event_reserved? && $game_party.item_number(use) == use0 - 2
+DevMenu.set(:keep_story, false)
+DevSpawn.save_story
+$game_switches[50] = !sw0
+DevSpawn.dev_battle = true
+BattleManager.battle_end(0) rescue nil
+check "turned off: the fight's changes stay", $game_switches[50] == !sw0
+$game_switches[50] = sw0
+DevMenu.set(:keep_story, true)
 DevMenu.set(:own_setting, false)
 DevSpawn.prepare(320)
 check "turned off: the current music and background stay", $game_system.instance_variable_get(:@battle_bgm) == bgm0 && $game_map.battleback1_name == bb0[0]

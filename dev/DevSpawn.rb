@@ -16,7 +16,12 @@
 #    before it, or for its map; the background set right before it, or the
 #    one its map sets when you enter it, or the map's own, or else that
 #    map's view blurred, as the game does). Your current
-#    music and background settings come back after the fight. The first
+#    music and background settings come back after the fight.
+#    "Keep the story as it was" (on by default): everything the fight's own
+#    events change on the way (switches, variables, self switches, the
+#    party, key items) is put back when it ends, and nothing it queued runs
+#    afterwards, so beating a boss here counts as never having fought it.
+#    Items you used up stay used. The first
 #    fight after starting the game reads every map once, which can take a
 #    few seconds.
 #
@@ -37,6 +42,47 @@ module DevSpawn
 
   def self.no_rewards?; DevMenu.get(:no_rewards, true); end
   def self.own_setting?; DevMenu.get(:own_setting, true); end
+  def self.keep_story?; DevMenu.get(:keep_story, true); end
+
+  #--------------------------------------------------------------------------
+  # Keep the story as it was: the fight's own events (and the common events
+  # and skills they run) set switches and variables while it's on, and some
+  # change the party or hand over key items. All of that is put back when
+  # the fight ends, as if it never happened. Items you used up stay used.
+  #--------------------------------------------------------------------------
+  def self.save_story
+    @story = nil
+    return unless keep_story?
+    keys = {}
+    $data_items.each { |it| keys[it.id] = $game_party.item_number(it) if it && it.key_item? }
+    data = [$game_switches, $game_variables, $game_self_switches].map { |o| o.instance_variable_get(:@data) } + [$game_party.instance_variable_get(:@actors)]
+    data = (Marshal.load(Marshal.dump(data)) rescue data.map { |d| d.dup })
+    queue = [$game_temp.instance_variable_get(:@common_event_id), ($game_temp.instance_variable_get(:@reserved_common_events) || []).dup]
+    @story = data + [keys, queue]
+  end
+
+  def self.restore_story
+    return unless @story
+    sw, var, self_sw, actors, keys, queue = @story
+    @story = nil
+    $game_switches.instance_variable_set(:@data, sw)
+    $game_variables.instance_variable_set(:@data, var)
+    $game_self_switches.instance_variable_set(:@data, self_sw)
+    if $game_party.instance_variable_get(:@actors) != actors
+      $game_party.instance_variable_set(:@actors, actors)
+      $game_player.refresh
+    end
+    $data_items.each do |it|
+      next unless it && it.key_item?
+      extra = $game_party.item_number(it) - (keys[it.id] || 0)
+      $game_party.lose_item(it, extra) if extra > 0
+    end
+    # nothing the fight queued runs on the map afterwards (the game queues
+    # several common events at once, so the whole queue goes back)
+    $game_temp.instance_variable_set(:@common_event_id, queue[0])
+    $game_temp.instance_variable_set(:@reserved_common_events, queue[1]) if $game_temp.instance_variable_get(:@reserved_common_events)
+    $game_map.need_refresh = true
+  end
 
   #--------------------------------------------------------------------------
   # Where the game fights each troop: { troop id => { :map, :x, :y, :bgm,
@@ -223,6 +269,7 @@ module DevSpawn
       id = row[4]
       DevMenu.later do
         DevSpawn.prepare(id)
+        DevSpawn.save_story
         DevSpawn.dev_battle = true
         DevSpawn.run_commands([[301, [0, id, true, true]]])
       end
@@ -309,7 +356,10 @@ module BattleManager
     def battle_end(result)
       devspawn_battle_end(result)
     ensure
-      DevSpawn.restore if DevSpawn.dev_battle
+      if DevSpawn.dev_battle
+        DevSpawn.restore
+        DevSpawn.restore_story
+      end
       DevSpawn.dev_battle = false
     end
   end
@@ -326,6 +376,7 @@ end
 
 DevMenu.add("Move & spawn", "Start a battle", "Any troop by number or enemy name. Losing won't end the game.") { DevSpawn.battle_picker }
 DevMenu.add("Move & spawn", "Their own music and background", "Battles started here play with the music and battle background they have in the game.", :get => lambda { DevSpawn.own_setting? }) { DevMenu.set(:own_setting, !DevSpawn.own_setting?) }
+DevMenu.add("Move & spawn", "Keep the story as it was", "Switches, variables, party and key items changed by battles started here are put back afterwards, as if you never fought.", :get => lambda { DevSpawn.keep_story? }) { DevMenu.set(:keep_story, !DevSpawn.keep_story?) }
 DevMenu.add("Move & spawn", "No rewards from those battles", "Souls, drops and EXP from battles started here don't count.", :get => lambda { DevSpawn.no_rewards? }) { DevMenu.set(:no_rewards, !DevSpawn.no_rewards?) }
 DevMenu.add("Move & spawn", "Run a common event", "Any common event by number or name, run on the map.") { DevSpawn.ce_picker }
 DevMenu.add("Move & spawn", "Give anything", "Every item, weapon and armour (key items too) and souls.") { DevSpawn.give_picker }
