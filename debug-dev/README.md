@@ -44,6 +44,9 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack 
 `run_all.rb` runs several tests side by side, each in its own folder under `work\`
 (`job1`, `job2` ...), all reading one copy of the game's Data. The results print in
 the same order every time. Set `CON_JOBS` to change the default number at once.
+On Linux and macOS it also loads the game's scripts once and starts each test as a
+copy of itself, which saves about half a second per test; on Windows (or with
+`CON_NO_PRELOAD=1`) each test loads the game itself as before.
 
 Most tests take mod files as arguments the same way (`ruby blood_test.rb ..\..\scripts\StealthMode.rb`);
 with none it loads every mod in the `scripts` folder.

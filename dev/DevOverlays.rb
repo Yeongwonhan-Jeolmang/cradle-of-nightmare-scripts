@@ -242,9 +242,11 @@ end
 
 # Timing (only while the performance panel is on)
 class Game_Event < Game_Character
+  # Runs for every event every frame, so it only reads a flag that the map
+  # sets once per frame (below).
   alias devoverlays_update update
   def update
-    return devoverlays_update unless DevOverlays.timing?
+    return devoverlays_update unless $dev_perf_timing
     t = Time.now
     devoverlays_update
     DevOverlays.ev_time[@id] += Time.now - t
@@ -254,8 +256,9 @@ end
 class Scene_Map < Scene_Base
   alias devoverlays_update_basic update_basic
   def update_basic
+    $dev_perf_timing = DevOverlays.timing?
     devoverlays_update_basic
-    DevOverlays.frame_shown if DevOverlays.timing?
+    DevOverlays.frame_shown if $dev_perf_timing
   end
 end
 

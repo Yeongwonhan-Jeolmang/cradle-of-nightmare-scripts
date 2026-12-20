@@ -8,6 +8,11 @@
 # Tests run side by side, each worker in its own folder under work\ (they all
 # read one shared copy of the game's Data). The lines still print in the same
 # order every time. Exits 0 when everything passes, 1 otherwise.
+#
+# Where the system has fork (Linux, macOS), the game's scripts are loaded
+# once here and each test starts as a copy of this process, instead of
+# loading them again (about half a second per test). On Windows, or with
+# CON_NO_PRELOAD=1, every test runs as its own Ruby process as before.
 require 'open3'
 require 'etc'
 require_relative '../config'
@@ -30,8 +35,49 @@ runs << ["katana with all mods", %w[katana_test.rb all]]   # the katana is not i
 Cfg.prepare_work   # copy the game's Data once, before the workers start reading it
 
 # The slowest tests start first, so the last few aren't left running alone.
-SLOW = %w[dev_test effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
+SLOW = ['katana with all mods', 'katana_test'] + %w[dev_test effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
 order = (0...runs.size).sort_by { |i| SLOW.index(runs[i][0]) || SLOW.size }
+
+# A test that sets the game up through harness.rb can start from the
+# already-loaded game; the others load it their own way.
+PRELOAD = !ENV['CON_NO_PRELOAD'] && !Gem.win_platform? && Process.respond_to?(:fork)
+if PRELOAD
+  require_relative 'game_base'
+  USES_HARNESS = Hash.new { |h, f| h[f] = File.read(File.join(HERE, f), encoding: 'UTF-8').include?("require_relative 'harness'") }
+  runs.each { |_, args| USES_HARNESS[args[0]] }   # read them now, before the workers start
+end
+
+# Runs one test in a copy of this process; returns [output, status] like Open3.
+def run_forked(env, args)
+  rd, wr = IO.pipe
+  pid = fork do
+    rd.close
+    $stdout.reopen(wr); $stderr.reopen(wr); $stdout.sync = $stderr.sync = true
+    if env['CON_WORK']
+      ENV['CON_WORK'] = env['CON_WORK']
+      Cfg.send(:remove_const, :WORK); Cfg.const_set(:WORK, File.expand_path(env['CON_WORK']))
+    end
+    Dir.chdir(HERE)
+    ARGV.replace(args[1..-1]); $0 = args[0]
+    code = 0
+    begin
+      load File.join(HERE, args[0])
+    rescue SystemExit => e
+      code = e.status
+    rescue Exception => e
+      $stderr.puts "#{(e.backtrace || ['?'])[0]}: #{e.message} (#{e.class})"
+      (e.backtrace || [])[1, 8].to_a.each { |l| $stderr.puts "\tfrom #{l}" }
+      code = 1
+    end
+    $stdout.flush; $stderr.flush
+    exit!(code)
+  end
+  wr.close
+  out = rd.read
+  rd.close
+  Process.wait(pid)
+  [out, $?]
+end
 
 results = Array.new(runs.size)
 queue = Queue.new
@@ -42,7 +88,7 @@ workers = [JOBS, runs.size].min.times.map do |w|
     loop do
       i = (queue.pop(true) rescue nil)
       break unless i
-      out, status = Open3.capture2e(env, 'ruby', *runs[i][1], chdir: HERE)
+      out, status = PRELOAD && USES_HARNESS[runs[i][1][0]] ? run_forked(env, runs[i][1]) : Open3.capture2e(env, 'ruby', *runs[i][1], chdir: HERE)
       results[i] = [out.force_encoding('UTF-8').scrub, status]
     end
   end

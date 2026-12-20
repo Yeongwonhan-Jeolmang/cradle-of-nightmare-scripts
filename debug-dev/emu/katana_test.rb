@@ -71,7 +71,8 @@ hit = lambda do |skill_id, times = 1|
   end
   r
 end
-avg = lambda { |id, n = 30| hit.(id, n).inject(0) { |s, x| s + x[0] } / n }
+avg_memo = {}   # each skill's average is worked out once (a hit takes about a millisecond here)
+avg = lambda { |id, n = 30| avg_memo[[id, n]] ||= hit.(id, n).inject(0) { |s, x| s + x[0] } / n }
 norm = avg.(K::ATTACK)
 ichi = avg.(K::ICHIMONJI)
 dbl = avg.(K::ICHI_DOUBLE)

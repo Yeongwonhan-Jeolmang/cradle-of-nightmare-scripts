@@ -5,33 +5,14 @@
 #
 # Gives each test: check(name, cond), finish, press_vk, press_sym, map_scene,
 # opened_by, has(mod_name) and $MODS.
-require_relative '../config'
-Cfg.prepare_work
-require_relative 'full_stub'
-require 'zlib'
-$KEYS_DOWN = []
-class Win32API
-  def initialize(dll, fn, *a); @fn = fn; end
-  def call(*a)
-    return (($KEYS_DOWN.include?(a[0])) ? 0x8000 : 0) if @fn == 'GetAsyncKeyState'
-    0
-  end
-end
+require_relative 'game_base'
+Cfg.prepare_work   # (again: run_all gives each forked test its own work folder)
 MOD_DIR = Cfg::MODS
 MOD_FILES = (ARGV.empty? ? Cfg::SLOTS.map { |_, f| Cfg.mod(f) }.select { |f| File.exist?(f) } : ARGV).map { |f| File.expand_path(f) }   # before chdir
 Dir.chdir(Cfg::WORK)
 File.delete('ModToggles.dat') if File.exist?('ModToggles.dat')
 MOD_SLOTS = Cfg::SLOT_NAMES
-errors = []
-Marshal.load(File.binread(Cfg::ORIG)).each_with_index do |(id, name, code), i|
-  name = name.force_encoding('UTF-8')
-  next if name == 'Main' || MOD_SLOTS.include?(name)
-  begin
-    eval(Zlib::Inflate.inflate(code).force_encoding('UTF-8'), TOPLEVEL_BINDING, "#{i}:#{name}")
-  rescue Exception => e
-    errors << i
-  end
-end
+errors = $GAME_SCRIPT_ERRORS
 $MODS = MOD_FILES.map { |f| File.basename(f, '.rb') }
 mod_errors = []
 MOD_FILES.each do |f|

@@ -263,10 +263,11 @@ grid.update
 check "off: hidden and not drawing", !grid.visible
 lbl = Sprite_DevEventId.new(vp, ev)
 check "event id label shows the id and active page", lbl.instance_variable_get(:@shown) =~ /\A##{ev.id} (p\d+|off)\z/
-DevMenu.set(:perf, false)
+next_frame = lambda { $dev_perf_timing = DevOverlays.timing? }   # what the map does at the start of each frame
+DevMenu.set(:perf, false); next_frame.call
 ev.update
 check "events aren't timed while the performance panel is off", DevOverlays.ev_time.empty?
-DevMenu.set(:perf, true)
+DevMenu.set(:perf, true); next_frame.call
 ev.update
 check "...and are while it's on", DevOverlays.ev_time.key?(ev.id)
 DevMenu.set(:perf, false)

@@ -30,9 +30,11 @@ module DevVariables
   LOG_SIZE = 400
   FLASH = Color.new(255, 230, 120)
   @log = []
-  @src = nil
+  $dev_var_src = nil   # what's running now (a global: it's set around every event command)
   @watch_seen = {}
-  class << self; attr_accessor :src; attr_reader :log; end
+  class << self; attr_reader :log; end
+  def self.src; $dev_var_src; end
+  def self.src=(v); $dev_var_src = v; end
 
   def self.logging?; DevMenu.get(:log_changes, true); end
 
@@ -40,7 +42,7 @@ module DevVariables
   # * Change log
   #--------------------------------------------------------------------------
   def self.record(kind, id, old, new)
-    @log.unshift([Graphics.frame_count, kind, id, old, new, @src, ($game_map.map_id rescue 0)])
+    @log.unshift([Graphics.frame_count, kind, id, old, new, $dev_var_src, ($game_map.map_id rescue 0)])
     @log.pop while @log.size > LOG_SIZE
     @changed_at = Graphics.frame_count
   end
@@ -251,11 +253,11 @@ class Game_Interpreter
 
   alias devvars_execute_command execute_command
   def execute_command
-    prev = DevVariables.src
-    DevVariables.src = @dev_src
+    prev = $dev_var_src
+    $dev_var_src = @dev_src
     devvars_execute_command
   ensure
-    DevVariables.src = prev
+    $dev_var_src = prev
   end
 end
 
