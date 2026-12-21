@@ -1,5 +1,5 @@
 # Screens of the newer mods with a believable save, for the renderer.
-#   SCENE=backlog (or route, route_rooms, bestiary, effects, turnorder, turnorder_menu) ruby ui_newmods.rb
+#   SCENE=backlog (or route, route_rooms, bestiary, effects, turnorder, turnorder_menu, loadouts, loadouts_cmd, gamemenu) ruby ui_newmods.rb
 $KEYS_DOWN = []
 $NO_EXIT = true
 require_relative 'standalone'
@@ -68,6 +68,28 @@ when 'turnorder', 'turnorder_menu'
   end
   w = Window_TurnOrder.new(367, [menu].compact)
   w.update   # it starts hidden until its first update
+when 'loadouts', 'loadouts_cmd', 'gamemenu'
+  a = $game_party.leader
+  [6, 7].each { |i| $game_party.gain_item($data_weapons[i], 1) }
+  [68, 71, 36, 184, 35, 137, 138, 31, 1, 2, 202].each { |i| $game_party.gain_item($data_armors[i], 1) }
+  $game_switches[43] = true
+  [269, 273, 275, 277, 279, 478, 479].each { |id| a.learn_skill(id) }
+  [[0, $data_weapons[6]], [1, $data_armors[68]], [2, $data_armors[36]], [3, $data_armors[35]], [4, $data_armors[138]], [6, $data_armors[31]], [7, $data_armors[1]], [10, $data_armors[202]]].each { |i, x| a.change_equip(i, x) }
+  [269, 273, 275, 277, 479].each_with_index { |id, i| a.equip_skill(i, id) }
+  a.loadouts[0] = EquipmentLoadouts.snapshot(a)
+  [[0, $data_weapons[7]], [1, $data_armors[71]], [2, $data_armors[184]], [3, $data_armors[137]], [10, nil]].each { |i, x| a.change_equip(i, x) }
+  a.loadouts[1] = EquipmentLoadouts.snapshot(a)
+  $game_party.lose_item($data_armors[36], 1)   # shows as missing in loadout 1
+  if which == 'gamemenu'
+    Window_MenuCommand.init_command_position
+    sc = Scene_Menu.new; sc.start
+  else
+    sc = Scene_Loadouts.new; sc.start
+    if which == 'loadouts_cmd'
+      sc.instance_variable_get(:@list).select(1); sc.update_detail
+      sc.on_list_ok; sc.instance_variable_get(:@cmd).openness = 255
+    end
+  end
 end
 dump_windows(out, 'map')
 puts "wrote #{out}"

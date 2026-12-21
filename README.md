@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **Cradle of Nightmare** that make the game easier or completely effortless: cheats like God Mode and One-Hit Kill, quality-of-life tools like fast travel and an item giver, extra battle information, and trackers for bosses, endings, questlines, collectibles, summonable allies and map secrets.
 
-- **34 scripts**, each works **on its own** in any combination.
+- **35 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -37,7 +37,7 @@ There are two ways. The quick one needs no editor and installs every mod at once
 2. Copy it into the game's `Data` folder (next to `Game.exe`), replacing the file there.
 3. Start the game from `Game.exe`.
 
-This gives you all 34 mods with the Mod Menu (press **M**), where you can switch off the ones you don't want. It doesn't include the [developer tools](#developer-tools) or [Kuroha](#kuroha-katana); add those with the editor if you want them.
+This gives you all 35 mods with the Mod Menu (press **M**), where you can switch off the ones you don't want. It doesn't include the [developer tools](#developer-tools) or [Kuroha](#kuroha-katana); add those with the editor if you want them.
 
 ### Pick your own: the editor
 
@@ -77,6 +77,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | **L** | Message Backlog | — |
 | **R** | Route Finder | — |
 | **B** | Bestiary | — |
+| **O** | Equipment Loadouts | — |
 
 - A hotkey only works if its script is installed.
 - God Mode, One-Hit Kill, Stealth Mode and Freeze Enemies show a short on/off banner.
@@ -129,6 +130,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Flower Basket Teleport](scripts/BasketTeleport.rb) · F11 | Travel to any flower basket you've unlocked, from anywhere. Runs the game's own fast-travel steps, so music, weather, overlays and the sanity display reset just as they would via the world map. | — |
 | [Item Giver](scripts/ItemGiver.rb) · F3 | Give yourself any item, sorted by type. Boss souls have their own tab (nothing in the story checks for them). Other story-critical and key items are excluded so they can't break the game. | Boss souls |
 | [Soul Editor](scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 9,999,999. | — |
+| [Equipment Loadouts](scripts/EquipmentLoadouts.rb) · O | Save up to 6 gear sets (weapon, off-hand, head, body, gloves, accessories, outerwear and your memorized spells) and switch to one in one go. Also in the game's menu, below Equip. Anything no longer in your bag stays as it is and is listed as missing; your HP and MP don't drop from the swap. Kept in your save. | Switch spells too · In the game menu · Number of loadouts (4/6/8/10) |
 
 ### Battle info
 

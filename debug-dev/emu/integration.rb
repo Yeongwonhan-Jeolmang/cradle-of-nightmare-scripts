@@ -16,7 +16,7 @@ puts "== Menu contents"
 ents = ModMenu.entries
 by = Hash[ents.map { |e| [e.label, e] }]
 puts "   " + ents.map { |e| e.options.empty? ? e.label : "#{e.label} (#{e.options.size} options)" }.join(' | ')
-check "33 entries", ents.size == 33
+check "34 entries", ents.size == 34
 %w[God\ Mode One-Hit\ Kill Stealth\ Mode Freeze\ Enemies Auto-Lantern Keep\ Souls Free\ Skills Free\ Costs Infinite\ Items Infinite\ Flasks Spell\ Memory No\ Sanity\ Loss Enemy\ HP\ Display Enemy\ Weakness\ Display Charge\ Warning Damage\ Log Hotkeys Item\ Giver Soul\ Editor Flower\ Basket\ Teleport Ending\ Tracker Fang\ Yu\ Tracker Boss\ Tracker Questline\ Tracker Ally\ Finder Collection\ Tracker Map\ Secrets Message\ Backlog Route\ Finder Bestiary].each do |l|
   check "menu lists #{l}", by.key?(l)
 end

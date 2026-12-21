@@ -67,6 +67,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/elev_test.rb` | Elevator Sound Fix |
 | `emu/godmode_electro_test.rb` | God Mode vs. the Corridor electrocution |
 | `emu/godmode_mouth_test.rb` | God Mode vs. the chewing mouths in the floor (Big Public Bathroom) |
+| `emu/loadouts_test.rb` | Equipment Loadouts: sets switch with nothing lost, missing items, HP kept, spells, menu and hotkey |
 | `emu/meters_test.rb` | God Mode vs. the Horror, Blight and Stumble bars and leech jars |
 | `emu/mimic_test.rb` | God Mode vs. mimic grabs |
 | `emu/insect_trap_test.rb` | God Mode vs. the lightning trap on the Floor of Bone-Bound Insects |
@@ -115,7 +116,7 @@ into a PNG using the window skin and font from your game folder. Run these in `e
 | Command | Screens |
 |---|---|
 | `$env:SCENE = "fang"` then `ruby ui_new.rb` | `battle` (Damage Log and a Charge Warning label in a fight), `ending` (Ending Tracker), `fang` (Fang Yu Tracker) |
-| `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary`, `effects` (Item Effects help boxes), `turnorder` (Turn Order panel), `turnorder_menu` (Turn Order with the battle menu open) |
+| `$env:SCENE = "bestiary"` then `ruby ui_newmods.rb` | `backlog`, `route` (Route Finder, Bosses tab), `route_rooms` (Rooms tab), `bestiary`, `effects` (Item Effects help boxes), `turnorder` (Turn Order panel), `turnorder_menu` (Turn Order with the battle menu open), `loadouts` (Equipment Loadouts), `loadouts_cmd` (with Equip / Save / Clear open), `gamemenu` (the game's menu with Loadouts) |
 | `$env:SCENE = "menu"` then `ruby ui_dev.rb` | Developer tools: `warning`, `menu`, `inspector` (Event inspector), `browser` (switch & variable browser), `panels` (tile info, watch list, performance) |
 | `ruby ui_scenes.rb ..\..\Scripts.rvdata2 menu` | `menu` (Mod Menu), `menu_missing` (with three mods not installed), `souls` (Soul Editor), `teleport` (Flower Basket Teleport), `giversouls` (Item Giver's Boss Souls tab), `tracker` (Boss Tracker), `bossdrops` (a boss's drops), `weak 78` (Enemy Weakness for enemy 78; any enemy id) |
 
