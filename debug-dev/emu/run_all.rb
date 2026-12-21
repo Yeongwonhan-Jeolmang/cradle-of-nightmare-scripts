@@ -40,7 +40,7 @@ JOB_DIRS = [JOBS, runs.size].min.times.map { |w| File.join(Cfg::ROOT, 'work', "j
 JOB_DIRS.each { |d| FileUtils.mkdir_p(d) } if JOBS > 1
 
 # The slowest tests start first, so the last few aren't left running alone.
-SLOW = ['katana with all mods', 'katana_test'] + %w[dev_test effects_test logic_test newmods_test godmode_electro_test trackers2_test meters_test anysanity_test]
+SLOW = ['katana with all mods', 'katana_test'] + %w[dev_test effects_test logic_test newmods_test godmode_electro_test godmode_mouth_test trackers2_test meters_test anysanity_test]
 order = (0...runs.size).sort_by { |i| SLOW.index(runs[i][0]) || SLOW.size }
 
 # A test that sets the game up through harness.rb can start from the

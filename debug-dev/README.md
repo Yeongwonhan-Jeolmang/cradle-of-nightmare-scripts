@@ -66,6 +66,7 @@ alone, and every `*_test.rb`. It exits with 0 when everything passes.
 | `emu/blood_test.rb` | Stealth Mode vs. the boiling blood puddles |
 | `emu/elev_test.rb` | Elevator Sound Fix |
 | `emu/godmode_electro_test.rb` | God Mode vs. the Corridor electrocution |
+| `emu/godmode_mouth_test.rb` | God Mode vs. the chewing mouths in the floor (Big Public Bathroom) |
 | `emu/meters_test.rb` | God Mode vs. the Horror, Blight and Stumble bars and leech jars |
 | `emu/mimic_test.rb` | God Mode vs. mimic grabs |
 | `emu/insect_trap_test.rb` | God Mode vs. the lightning trap on the Floor of Bone-Bound Insects |

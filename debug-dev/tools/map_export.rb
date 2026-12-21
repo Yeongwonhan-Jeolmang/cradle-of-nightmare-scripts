@@ -22,8 +22,8 @@ ARGV.each do |arg|
       'priority' => pg ? pg.priority_type : 1 }
   end
   out = { 'id' => mid, 'name' => m.display_name.to_s, 'w' => xs, 'h' => ys, 'z' => zs,
-          'data' => m.data.instance_variable_get(:@d), 'tilesets' => t.tileset_names.map(&:to_s),
-          'flags' => t.flags.instance_variable_get(:@d).map { |f| f & 0xffff },
+          'data' => m.data.data, 'tilesets' => t.tileset_names.map(&:to_s),
+          'flags' => t.flags.data.map { |f| f & 0xffff },
           'parallax' => m.parallax_name.to_s, 'events' => evs }
   f = File.join(dir, 'map%03d.json' % mid)
   File.write(f, JSON.generate(out))

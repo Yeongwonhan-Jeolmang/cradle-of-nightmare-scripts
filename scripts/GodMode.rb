@@ -19,7 +19,8 @@
 #
 #  SCRIPTED DEATHS (off by default)
 #    BLOCK_SCRIPTED_DEATHS also stops deaths that don't go through HP:
-#    traps, headshots, mimic chests, electric shocks and the Horror meter.
+#    traps, headshots, mimic chests, electric shocks, the chewing mouths in
+#    the floor and the Horror meter.
 #    It also stops the max-Horror stagger and trap loops like the
 #    Corridor's electricity. A trap that throws you off a ledge first
 #    (the lightning on the Floor of Bone-Bound Insects) puts you back
@@ -165,7 +166,8 @@ module GodMode
   #   99   mimic chests / Mass Disposal Area
   #   464  village trap
   #   630  falling in the Dream of Eternal Descent
-  TRAP_SWITCHES = [118, 129, 99, 464, 630]
+  #   463  chewed up by a mouth in the floor (Big Public Bathroom, Room No. 3, outhouse)
+  TRAP_SWITCHES = [118, 129, 99, 464, 630, 463]
 
   # Death-only trap switches that are set again every frame while you stand
   # in the trap (e.g. the Corridor's electrified tiles), so clearing them
@@ -507,6 +509,11 @@ class Game_Interpreter
   def command_117
     if GodMode.block_death_event?(@params[0])
       GodMode.after_blocked_death
+      # A trap that fades the screen out right after the death call (the
+      # chewing mouths) counts on the respawn to fade it back in: with the
+      # death blocked there's no respawn, so skip that fade-out.
+      nxt = @list && @list[@index + 1]
+      @index += 1 if nxt && nxt.code == 221
       return
     end
     godmode_command_117
